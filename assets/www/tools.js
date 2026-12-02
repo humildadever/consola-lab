@@ -1,0 +1,403 @@
+/* Ferramentas interativas */
+(function () {
+  const $ = (s, r = document) => r.querySelector(s);
+  const fmt = (n, d = 2) => (isFinite(n) ? Number(n).toLocaleString('pt-PT', { maximumFractionDigits: d }) : '—');
+  const num = (v) => parseFloat(String(v).replace(',', '.'));
+  const eng = (v, unit) => {
+    if (!isFinite(v)) return '—';
+    const a = Math.abs(v);
+    const p = [[1e6, 'M'], [1e3, 'k'], [1, ''], [1e-3, 'm'], [1e-6, 'µ'], [1e-9, 'n']];
+    for (const [f, s] of p) if (a >= f) return fmt(v / f, 3) + ' ' + s + unit;
+    return fmt(v * 1e12, 3) + ' p' + unit;
+  };
+  const E24 = [1.0,1.1,1.2,1.3,1.5,1.6,1.8,2.0,2.2,2.4,2.7,3.0,3.3,3.6,3.9,4.3,4.7,5.1,5.6,6.2,6.8,7.5,8.2,9.1];
+  const nextE24 = (r) => { if (!(r > 0)) return NaN; const dec = Math.pow(10, Math.floor(Math.log10(r))); for (const e of E24) if (e * dec >= r - 1e-9) return e * dec; return 10 * dec; };
+
+  const T = {};
+
+  T.ohm = {
+    tag: 'Eletricidade', title: 'Lei de Ohm e potência', desc: 'Calcula V, I ou R e a potência dissipada.',
+    mount(el) {
+      el.innerHTML = `<h3>Calculadora: Lei de Ohm</h3>
+      <div class="fields">
+        <label class="f">Calcular<select data-k="m"><option value="I">Corrente (I)</option><option value="V">Tensão (V)</option><option value="R">Resistência (R)</option></select></label>
+        <label class="f" data-w="V">Tensão (V)<input data-k="V" inputmode="decimal" value="3.3"></label>
+        <label class="f" data-w="I">Corrente (mA)<input data-k="I" inputmode="decimal" value="10"></label>
+        <label class="f" data-w="R">Resistência (Ω)<input data-k="R" inputmode="decimal" value="330"></label>
+      </div><div class="result" aria-live="polite"></div>`;
+      const g = (k) => $(`[data-k=${k}]`, el);
+      const run = () => {
+        const m = g('m').value;
+        ['V', 'I', 'R'].forEach(k => { $(`[data-w=${k}]`, el).style.display = k === m ? 'none' : ''; });
+        let V = num(g('V').value), I = num(g('I').value) / 1000, R = num(g('R').value);
+        if (m === 'I') I = V / R; if (m === 'V') V = I * R; if (m === 'R') R = V / I;
+        const P = V * I;
+        $('.result', el).innerHTML = `V = <b>${eng(V, 'V')}</b> &nbsp; I = <b>${eng(I, 'A')}</b> &nbsp; R = <b>${eng(R, 'Ω')}</b><br>Potência = <b>${eng(P, 'W')}</b> → ${P <= 0.05 ? 'qualquer SMD 0402/0603 serve' : P <= 0.1 ? 'usa 0805 (1/8 W) ou maior' : P <= 0.125 ? 'usa 1206 (1/4 W)' : P <= 0.25 ? 'usa 1/2 W para ter margem' : 'potência elevada: usa resistência de ' + fmt(Math.ceil(P * 2)) + ' W ou repensa o circuito'}`;
+      };
+      el.addEventListener('input', run); run();
+    }
+  };
+
+  T.led = {
+    tag: 'Eletricidade', title: 'Resistência para LED', desc: 'Valor comercial (E24) e potência para qualquer LED.',
+    mount(el) {
+      el.innerHTML = `<h3>Calculadora: resistência para LED</h3>
+      <div class="fields">
+        <label class="f">Alimentação (V)<input data-k="vcc" inputmode="decimal" value="3.3"></label>
+        <label class="f">Cor do LED<select data-k="col"><option value="2.0">Vermelho (~2,0 V)</option><option value="2.1">Amarelo (~2,1 V)</option><option value="2.2">Verde clássico (~2,2 V)</option><option value="3.0">Verde/Azul/Branco (~3,0 V)</option></select></label>
+        <label class="f">Corrente (mA)<input data-k="i" inputmode="decimal" value="5"></label>
+      </div><div class="result" aria-live="polite"></div>`;
+      const run = () => {
+        const vcc = num($('[data-k=vcc]', el).value), vf = num($('[data-k=col]', el).value), i = num($('[data-k=i]', el).value) / 1000;
+        if (vcc <= vf) { $('.result', el).innerHTML = `<span style="color:var(--bad)">A alimentação tem de ser maior que a queda do LED (${fmt(vf)} V).</span>`; return; }
+        const r = (vcc - vf) / i, rs = nextE24(r), ir = (vcc - vf) / rs;
+        $('.result', el).innerHTML = `R calculada = ${eng(r, 'Ω')} → valor comercial E24: <b>${eng(rs, 'Ω')}</b><br>Corrente real = ${eng(ir, 'A')} · Potência na resistência = ${eng((vcc - vf) * ir, 'W')}<br><span style="color:var(--muted)">LEDs modernos de alto brilho já são visíveis com 1–2 mA.</span>`;
+      };
+      el.addEventListener('input', run); run();
+    }
+  };
+
+  const COLORS = [['Preto', '#1a1a1a'], ['Castanho', '#7a4a21'], ['Vermelho', '#d23a2a'], ['Laranja', '#f0832a'], ['Amarelo', '#f5d33a'], ['Verde', '#2f9a4a'], ['Azul', '#2f6ad2'], ['Violeta', '#8a4ad2'], ['Cinzento', '#8a8a8a'], ['Branco', '#f4f4f4']];
+  T.colorcode = {
+    tag: 'Componentes', title: 'Código de cores', desc: 'Descodifica resistências de 4 bandas visualmente.',
+    mount(el) {
+      const opt = (sel, list) => list.map(([n], i) => `<option value="${i}" ${i === sel ? 'selected' : ''}>${n}</option>`).join('');
+      const mult = COLORS.slice(0, 7).concat([['Dourado (×0,1)', '#c9a33a']]);
+      el.innerHTML = `<h3>Código de cores (4 bandas)</h3>
+      <svg class="resistor-svg" viewBox="0 0 420 80" role="img" aria-label="Resistência">
+        <path d="M0 40 H90 M330 40 H420" stroke="var(--muted)" stroke-width="4"/>
+        <rect x="90" y="14" width="240" height="52" rx="22" fill="#d9c49a"/>
+        <rect data-b="0" x="130" y="14" width="18" height="52"/><rect data-b="1" x="165" y="14" width="18" height="52"/>
+        <rect data-b="2" x="200" y="14" width="18" height="52"/><rect data-b="3" x="280" y="14" width="18" height="52" fill="#c9a33a"/>
+      </svg>
+      <div class="fields">
+        <label class="f">1ª banda<select data-k="0">${opt(1, COLORS.slice(1))}</select></label>
+        <label class="f">2ª banda<select data-k="1">${opt(0, COLORS)}</select></label>
+        <label class="f">Multiplicador<select data-k="2">${opt(2, mult)}</select></label>
+        <label class="f">Tolerância<select data-k="3"><option value="5">Dourado ±5%</option><option value="10">Prateado ±10%</option><option value="1">Castanho ±1%</option></select></label>
+      </div><div class="result" aria-live="polite"></div>`;
+      const run = () => {
+        const a = +$('[data-k="0"]', el).value + 1, b = +$('[data-k="1"]', el).value, m = +$('[data-k="2"]', el).value, t = $('[data-k="3"]', el).value;
+        const mf = m === 7 ? 0.1 : Math.pow(10, m);
+        const v = (a * 10 + b) * mf;
+        $('[data-b="0"]', el).setAttribute('fill', COLORS[a][1]);
+        $('[data-b="1"]', el).setAttribute('fill', COLORS[b][1]);
+        $('[data-b="2"]', el).setAttribute('fill', m === 7 ? '#c9a33a' : COLORS[m][1]);
+        $('[data-b="3"]', el).setAttribute('fill', t === '5' ? '#c9a33a' : t === '10' ? '#c0c0c0' : COLORS[1][1]);
+        $('.result', el).innerHTML = `Valor: <b>${eng(v, 'Ω')}</b> ±${t}% &nbsp;→ entre ${eng(v * (1 - t / 100), 'Ω')} e ${eng(v * (1 + t / 100), 'Ω')}`;
+      };
+      el.addEventListener('input', run); run();
+    }
+  };
+
+  T.bin = {
+    tag: 'Digital', title: 'Binário · Hex · Decimal', desc: 'Clica nos bits e vê o valor em todas as bases.',
+    mount(el) {
+      el.innerHTML = `<h3>Conversor de bases (1 byte)</h3><p style="color:var(--muted);font-size:.9rem">Clica nos bits para os ligar/desligar, ou escreve um número.</p>
+      <div class="bits" data-bits></div>
+      <div class="fields"><label class="f">Decimal<input data-k="d" inputmode="numeric" value="165"></label><label class="f">Hexadecimal<input data-k="h" value="A5"></label></div>
+      <div class="result" aria-live="polite"></div>`;
+      let v = 165;
+      const bits = $('[data-bits]', el);
+      const draw = (src) => {
+        bits.innerHTML = Array.from({ length: 8 }, (_, i) => { const b = 7 - i, on = (v >> b) & 1; return `<button class="bit ${on ? 'hi' : ''}" data-b="${b}" aria-pressed="${!!on}"><i>b${b}</i>${on}</button>`; }).join('');
+        if (src !== 'd') $('[data-k=d]', el).value = v;
+        if (src !== 'h') $('[data-k=h]', el).value = v.toString(16).toUpperCase().padStart(2, '0');
+        $('.result', el).innerHTML = `0b<b>${v.toString(2).padStart(8, '0')}</b> = 0x<b>${v.toString(16).toUpperCase().padStart(2, '0')}</b> = <b>${v}</b>`;
+      };
+      bits.addEventListener('click', e => { const b = e.target.closest('[data-b]'); if (!b) return; v ^= 1 << +b.dataset.b; draw(); });
+      $('[data-k=d]', el).addEventListener('input', e => { const n = parseInt(e.target.value, 10); if (n >= 0 && n <= 255) { v = n; draw('d'); } });
+      $('[data-k=h]', el).addEventListener('input', e => { const n = parseInt(e.target.value, 16); if (n >= 0 && n <= 255) { v = n; draw('h'); } });
+      draw();
+    }
+  };
+
+  T.gates = {
+    tag: 'Digital', title: 'Simulador de portas lógicas', desc: 'AND, OR, NAND, NOR, XOR e NOT com tabela de verdade.',
+    mount(el) {
+      const F = { AND: (a, b) => a & b, OR: (a, b) => a | b, NAND: (a, b) => 1 - (a & b), NOR: (a, b) => 1 - (a | b), XOR: (a, b) => a ^ b, NOT: (a) => 1 - a };
+      el.innerHTML = `<h3>Portas lógicas</h3>
+      <div class="gate-ui"><label class="f" style="min-width:140px">Porta<select data-k="g">${Object.keys(F).map(k => `<option>${k}</option>`).join('')}</select></label>
+      <button class="toggle" data-in="a">A = 0</button><button class="toggle" data-in="b">B = 0</button>
+      <span class="mono" style="color:var(--muted)">→ saída</span><span class="led" data-led aria-label="saída"></span><b class="mono" data-out>0</b></div>
+      <div class="tbl-wrap" style="max-width:340px;margin-top:14px"><table data-tt></table></div>`;
+      let a = 0, b = 0;
+      const run = () => {
+        const g = $('[data-k=g]', el).value, f = F[g], o = f(a, b);
+        $('[data-in=a]', el).textContent = `A = ${a}`; $('[data-in=a]', el).classList.toggle('on', !!a);
+        const bb = $('[data-in=b]', el); bb.textContent = `B = ${b}`; bb.classList.toggle('on', !!b); bb.style.display = g === 'NOT' ? 'none' : '';
+        $('[data-led]', el).classList.toggle('on', !!o); $('[data-out]', el).textContent = o;
+        const rows = g === 'NOT' ? [[0], [1]] : [[0, 0], [0, 1], [1, 0], [1, 1]];
+        $('[data-tt]', el).innerHTML = `<tr><th>A</th>${g === 'NOT' ? '' : '<th>B</th>'}<th>${g}</th></tr>` + rows.map(r => `<tr style="${(r[0] === a && (g === 'NOT' || r[1] === b)) ? 'background:var(--surface2)' : ''}"><td>${r[0]}</td>${g === 'NOT' ? '' : `<td>${r[1]}</td>`}<td><b>${f(r[0], r[1])}</b></td></tr>`).join('');
+      };
+      el.addEventListener('click', e => { const t = e.target.closest('[data-in]'); if (!t) return; if (t.dataset.in === 'a') a ^= 1; else b ^= 1; run(); });
+      el.addEventListener('input', run); run();
+    }
+  };
+
+  T.nespad = {
+    tag: 'Comandos', title: 'Simulador do comando NES', desc: 'Carrega botões e vê o protocolo LATCH/CLOCK/DATA bit a bit.',
+    mount(el) {
+      const names = ['A', 'B', 'Select', 'Start', 'Cima', 'Baixo', 'Esq.', 'Dir.'];
+      el.innerHTML = `<h3>Simulador: comando NES (shift register 4021)</h3>
+      <p style="color:var(--muted);font-size:.9rem">1) Carrega nos botões. 2) Carrega em "Latch" para capturar. 3) Avança o "Clock" e vê cada bit a sair em DATA.</p>
+      <div class="pad-ui" data-pad>${names.map((n, i) => `<button data-i="${i}" aria-pressed="false">${n}</button>`).join('')}</div>
+      <div class="cta-row" style="margin-top:12px"><button class="btn sm" data-act="latch">⤓ Latch</button><button class="btn sm" data-act="clock">→ Clock</button><button class="btn sm" data-act="auto">▶ Leitura completa</button></div>
+      <div style="margin-top:14px" class="bits" data-reg></div>
+      <svg data-wave viewBox="0 0 640 150" width="100%" style="margin-top:12px;max-width:640px" role="img" aria-label="Diagrama temporal"></svg>
+      <div class="result" data-res aria-live="polite"></div>`;
+      const pressed = new Array(8).fill(false);
+      let reg = null, pos = 0, read = 0, history = [];
+      const draw = () => {
+        $('[data-reg]', el).innerHTML = Array.from({ length: 8 }, (_, i) => {
+          const val = reg ? reg[i] : (pressed[i] ? 0 : 1);
+          return `<div class="bit ${val ? 'hi' : 'lo'} ${reg && i === pos ? 'cur' : ''}"><i>${names[i]}</i>${val}</div>`;
+        }).join('');
+        // waveform
+        const W = 640, x0 = 60, step = (W - x0 - 10) / 9;
+        let latch = `M${x0} 30 H${x0 + 8} V12 H${x0 + 22} V30 H${W - 10}`;
+        let clk = `M${x0} 75`; for (let i = 1; i < 8; i++) { const x = x0 + step * i + 20; clk += ` H${x} V57 H${x + step / 2} V75`; } clk += ` H${W - 10}`;
+        let data = `M${x0} 120`;
+        history.forEach((b, i) => { const x = x0 + step * i + 20; data += ` H${x} V${b ? 102 : 132}`; });
+        data += ` H${x0 + step * Math.max(history.length, 0) + 20}`;
+        $('[data-wave]', el).innerHTML = `<g class="svg-m"><text x="0" y="26">LATCH</text><text x="0" y="71">CLOCK</text><text x="0" y="122">DATA</text></g>
+          <path d="${latch}" class="svg-cu"/><path d="${clk}" class="svg-cu" style="stroke:var(--gold)"/><path d="${data}" class="svg-cu" style="stroke:var(--info)"/>
+          ${history.map((b, i) => `<text class="svg-m" x="${x0 + step * i + 20 + step / 2}" y="146" text-anchor="middle">${names[i]}</text>`).join('')}`;
+        const st = [];
+        for (let i = 0; i < 8; i++) if ((read >> i) & 1) st.push(names[i]);
+        $('[data-res]', el).innerHTML = reg ? `Bits lidos: ${pos}/8 · byte = 0x<b>${read.toString(16).toUpperCase().padStart(2, '0')}</b> (bit=1 → premido, após inverter)<br>Botões detetados: <b>${st.join(', ') || 'nenhum'}</b>` : 'Ainda sem latch: o 4021 está a seguir os botões em tempo real (premido = 0).';
+      };
+      $('[data-pad]', el).addEventListener('click', e => { const b = e.target.closest('[data-i]'); if (!b) return; const i = +b.dataset.i; pressed[i] = !pressed[i]; b.classList.toggle('on', pressed[i]); b.setAttribute('aria-pressed', pressed[i]); if (!reg) draw(); });
+      const latch = () => { reg = pressed.map(p => (p ? 0 : 1)); pos = 0; read = 0; history = []; draw(); };
+      const clock = () => { if (!reg) latch(); if (pos >= 8) return; const bit = reg[pos]; history.push(bit); if (!bit) read |= 1 << pos; pos++; draw(); };
+      let timer = null;
+      el.addEventListener('click', e => {
+        const a = e.target.closest('[data-act]'); if (!a) return;
+        if (a.dataset.act === 'latch') latch();
+        if (a.dataset.act === 'clock') clock();
+        if (a.dataset.act === 'auto') { clearInterval(timer); latch(); timer = setInterval(() => { clock(); if (pos >= 8) clearInterval(timer); }, 280); }
+      });
+      draw();
+    }
+  };
+
+  T.framebuffer = {
+    tag: 'Vídeo', title: 'Memória e largura de banda de vídeo', desc: 'Quanta RAM ocupa o framebuffer e quantos FPS o SPI permite.',
+    mount(el) {
+      el.innerHTML = `<h3>Calculadora de framebuffer</h3>
+      <div class="fields">
+        <label class="f">Resolução<select data-k="res"><option value="320x240">320×240</option><option value="240x240">240×240</option><option value="160x144">160×144 (Game Boy)</option><option value="256x240">256×240 (NES)</option><option value="128x64">128×64 OLED</option></select></label>
+        <label class="f">Bits por pixel<select data-k="bpp"><option value="16">16 (RGB565)</option><option value="8">8 (paleta)</option><option value="4">4</option><option value="2">2</option><option value="1">1</option></select></label>
+        <label class="f">Buffers<select data-k="nb"><option value="1">1</option><option value="2">2 (duplo)</option></select></label>
+        <label class="f">SPI (MHz)<input data-k="spi" inputmode="decimal" value="62.5"></label>
+        <label class="f">RAM do MCU (KB)<input data-k="ram" inputmode="numeric" value="264"></label>
+      </div><div class="result" aria-live="polite"></div>`;
+      const run = () => {
+        const [w, h] = $('[data-k=res]', el).value.split('x').map(Number), bpp = +$('[data-k=bpp]', el).value, nb = +$('[data-k=nb]', el).value;
+        const spi = num($('[data-k=spi]', el).value) * 1e6, ram = num($('[data-k=ram]', el).value) * 1024;
+        const bytes = w * h * bpp / 8, tot = bytes * nb, pct = tot / ram * 100;
+        const sendBits = w * h * 16; // o ecrã recebe sempre RGB565
+        const tms = sendBits / spi * 1000, fps = 1000 / tms;
+        $('.result', el).innerHTML = `Framebuffer: <b>${fmt(bytes, 0)} bytes</b> (${fmt(bytes / 1024, 1)} KB) × ${nb} = <b>${fmt(tot / 1024, 1)} KB</b><br>
+          Ocupa <b style="color:${pct > 80 ? 'var(--bad)' : pct > 50 ? 'var(--warn)' : 'var(--ok)'}">${fmt(pct, 0)}%</b> da RAM ${pct > 100 ? '— não cabe!' : ''}<br>
+          Envio para ecrã SPI (RGB565): ${fmt(tms, 1)} ms por frame → máximo teórico <b>${fmt(fps, 0)} FPS</b>${fps < 60 ? ' (abaixo de 60: usa dirty rectangles ou interface paralela)' : ''}`;
+      };
+      el.addEventListener('input', run); run();
+    }
+  };
+
+  T.synth = {
+    tag: 'Áudio', title: 'Sintetizador chiptune', desc: 'Ouve as ondas quadrada, triangular e ruído das consolas de 8 bits.',
+    mount(el) {
+      el.innerHTML = `<h3>Sintetizador chiptune</h3>
+      <div class="fields">
+        <label class="f">Canal<select data-k="w"><option value="square">Quadrada (melodia)</option><option value="pulse25">Pulso 25%</option><option value="triangle">Triangular (baixo)</option><option value="noise">Ruído (percussão)</option></select></label>
+        <label class="f">Nota base<select data-k="n"><option value="261.63">Dó 4</option><option value="329.63">Mi 4</option><option value="392">Sol 4</option><option value="130.81">Dó 3</option></select></label>
+        <label class="f">Volume<input type="range" data-k="v" min="0" max="100" value="30"></label>
+      </div>
+      <canvas data-c width="640" height="110" style="width:100%;max-width:640px;height:110px;background:var(--bg2);border:1px solid var(--line);border-radius:8px"></canvas>
+      <div class="cta-row"><button class="btn sm primary" data-p="note">▶ Nota</button><button class="btn sm" data-p="arp">▶ Arpejo</button><button class="btn sm" data-p="jingle">▶ Jingle "moeda"</button></div>`;
+      let ctx = null;
+      const shapeOf = (w, t) => {
+        const ph = t % 1;
+        if (w === 'square') return ph < 0.5 ? 1 : -1;
+        if (w === 'pulse25') return ph < 0.25 ? 1 : -1;
+        if (w === 'triangle') return ph < 0.5 ? 4 * ph - 1 : 3 - 4 * ph;
+        return Math.random() * 2 - 1;
+      };
+      const drawWave = () => {
+        const c = $('[data-c]', el), g = c.getContext('2d'), w = $('[data-k=w]', el).value;
+        const css = getComputedStyle(document.documentElement);
+        g.clearRect(0, 0, c.width, c.height);
+        g.strokeStyle = css.getPropertyValue('--line').trim(); g.beginPath(); g.moveTo(0, 55); g.lineTo(640, 55); g.stroke();
+        g.strokeStyle = css.getPropertyValue('--copper').trim(); g.lineWidth = 2; g.beginPath();
+        for (let x = 0; x <= 640; x += w === 'noise' ? 4 : 1) { const y = 55 - shapeOf(w, x / 160) * 40; x ? g.lineTo(x, y) : g.moveTo(x, y); }
+        g.stroke();
+      };
+      const play = (freqs, dur = 0.18) => {
+        try {
+          ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
+          if (ctx.state === 'suspended') ctx.resume();
+          const w = $('[data-k=w]', el).value, vol = +$('[data-k=v]', el).value / 100 * 0.4;
+          let t = ctx.currentTime + 0.02;
+          freqs.forEach(f => {
+            const gain = ctx.createGain(); gain.gain.setValueAtTime(vol, t); gain.gain.exponentialRampToValueAtTime(0.0008, t + dur);
+            gain.connect(ctx.destination);
+            let src;
+            if (w === 'noise') {
+              const len = Math.floor(ctx.sampleRate * dur), buf = ctx.createBuffer(1, len, ctx.sampleRate), d = buf.getChannelData(0);
+              let lfsr = 1, hold = Math.max(1, Math.round(ctx.sampleRate / (f * 8))), cur = 1;
+              for (let i = 0; i < len; i++) { if (i % hold === 0) { const bit = (lfsr ^ (lfsr >> 1)) & 1; lfsr = (lfsr >> 1) | (bit << 14); cur = lfsr & 1 ? 1 : -1; } d[i] = cur; }
+              src = ctx.createBufferSource(); src.buffer = buf;
+            } else {
+              src = ctx.createOscillator(); src.frequency.value = f;
+              if (w === 'pulse25') {
+                const n = 32, re = new Float32Array(n), im = new Float32Array(n);
+                for (let k = 1; k < n; k++) { re[k] = 0; im[k] = (2 / (k * Math.PI)) * Math.sin(k * Math.PI * 0.25); }
+                src.setPeriodicWave(ctx.createPeriodicWave(re, im));
+              } else src.type = w;
+            }
+            src.connect(gain); src.start(t); src.stop(t + dur + 0.02); t += dur;
+          });
+        } catch (e) { /* áudio indisponível */ }
+      };
+      el.addEventListener('input', drawWave);
+      el.addEventListener('click', e => {
+        const b = e.target.closest('[data-p]'); if (!b) return;
+        const f = num($('[data-k=n]', el).value);
+        if (b.dataset.p === 'note') play([f], 0.5);
+        if (b.dataset.p === 'arp') play([f, f * 1.26, f * 1.5, f * 2, f * 1.5, f * 1.26, f], 0.12);
+        if (b.dataset.p === 'jingle') play([987.77, 1318.51], 0.12);
+      });
+      drawWave();
+    }
+  };
+
+  T.trace = {
+    tag: 'PCB', title: 'Largura de pista (IPC‑2221)', desc: 'Que largura precisa uma pista para a corrente que leva.',
+    mount(el) {
+      el.innerHTML = `<h3>Calculadora de largura de pista (IPC‑2221)</h3>
+      <div class="fields">
+        <label class="f">Corrente (A)<input data-k="i" inputmode="decimal" value="1"></label>
+        <label class="f">Cobre<select data-k="oz"><option value="1">1 oz (35 µm)</option><option value="2">2 oz (70 µm)</option><option value="0.5">0,5 oz (18 µm)</option></select></label>
+        <label class="f">Aumento de temperatura (°C)<input data-k="dt" inputmode="decimal" value="10"></label>
+        <label class="f">Camada<select data-k="l"><option value="ext">Externa</option><option value="int">Interna</option></select></label>
+      </div><div class="result" aria-live="polite"></div>`;
+      const run = () => {
+        const i = num($('[data-k=i]', el).value), oz = num($('[data-k=oz]', el).value), dt = num($('[data-k=dt]', el).value), k = $('[data-k=l]', el).value === 'ext' ? 0.048 : 0.024;
+        const area = Math.pow(i / (k * Math.pow(dt, 0.44)), 1 / 0.725); // mil²
+        const wMil = area / (oz * 1.378), wMm = wMil * 0.0254;
+        $('.result', el).innerHTML = `Largura mínima: <b>${fmt(wMm, 3)} mm</b> (${fmt(wMil, 1)} mil)<br>Recomendado: ${fmt(Math.max(0.2, Math.ceil(wMm * 1.5 * 20) / 20), 2)} mm (margem de 50%, mínimo 0,2 mm)<br><span style="color:var(--muted)">Estimativa conservadora. Para correntes &gt; 3 A, consulta IPC‑2152 ou usa zonas de cobre.</span>`;
+      };
+      el.addEventListener('input', run); run();
+    }
+  };
+
+  T.battery = {
+    tag: 'Alimentação', title: 'Autonomia da bateria', desc: 'Estima as horas de jogo a partir dos consumos.',
+    mount(el) {
+      const items = [['RP2040 a 133 MHz (ambos os núcleos)', 30, true], ['Ecrã ST7789 (lógica)', 8, true], ['Retroiluminação', 0, true], ['Áudio (média, volume médio)', 40, true], ['Motor de vibração (média)', 10, false], ['Flash do cartucho (leituras)', 5, true], ['Wi‑Fi ativo (ESP32)', 120, false]];
+      el.innerHTML = `<h3>Calculadora de autonomia</h3>
+      <div class="fields"><label class="f">Bateria (mAh)<input data-k="cap" inputmode="numeric" value="1200"></label>
+      <label class="f">Retroiluminação (%)<input type="range" data-k="bl" min="10" max="100" value="60"></label>
+      <label class="f">Eficiência do regulador (%)<input data-k="eff" inputmode="numeric" value="80"></label></div>
+      <ul class="checklist">${items.map(([n, ma, on], i) => `<li><input type="checkbox" data-i="${i}" ${on ? 'checked' : ''} aria-label="${n}"><span style="flex:1">${n}</span><span class="mono" data-ma="${i}">${ma} mA</span></li>`).join('')}</ul>
+      <div class="result" aria-live="polite"></div>`;
+      const run = () => {
+        const bl = +$('[data-k=bl]', el).value; items[2][1] = Math.round(80 * bl / 100); $('[data-ma="2"]', el).textContent = items[2][1] + ' mA';
+        let tot = 0; items.forEach((it, i) => { if ($(`[data-i="${i}"]`, el).checked) tot += it[1]; });
+        const cap = num($('[data-k=cap]', el).value), eff = num($('[data-k=eff]', el).value) / 100;
+        const usable = cap * 0.9 * eff; // 90% capacidade útil
+        const h = usable / tot;
+        $('.result', el).innerHTML = `Consumo total: <b>${tot} mA</b> a 3,3 V<br>Autonomia estimada: <b>${fmt(h, 1)} h</b> (${fmt(h * 60, 0)} min)<br><span style="color:var(--muted)">Considera 90% da capacidade nominal útil e a eficiência do regulador. Com um LDO a eficiência média ronda 75–85%.</span>`;
+      };
+      el.addEventListener('input', run); el.addEventListener('change', run); run();
+    }
+  };
+
+  T.memmap = {
+    tag: 'Cartuchos', title: 'Mapa de memória interativo', desc: 'Escreve um endereço e descobre que chip responde.',
+    mount(el) {
+      const R = [
+        [0x0000, 0x07FF, 'RAM interna (2 KB)', 'var(--info)', 'Variáveis do jogo, pilha do CPU'],
+        [0x0800, 0x1FFF, 'Espelhos da RAM', 'var(--faint)', 'Descodificação incompleta: os mesmos 2 KB repetem-se'],
+        [0x2000, 0x3FFF, 'Registos de vídeo (PPU)', 'var(--ok)', 'Controlo, scroll, endereço e dados de VRAM'],
+        [0x4000, 0x401F, 'Áudio e comandos', 'var(--warn)', '$4016/$4017 = portas dos comandos'],
+        [0x4020, 0x5FFF, 'Expansão do cartucho', 'var(--line2)', 'Raramente usado'],
+        [0x6000, 0x7FFF, 'SRAM do cartucho (saves)', 'var(--gold)', '8 KB, muitas vezes com pilha'],
+        [0x8000, 0xFFFF, 'ROM do cartucho (PRG)', 'var(--copper)', '32 KB; mapper troca bancos aqui. Vetores em $FFFA–$FFFF']
+      ];
+      el.innerHTML = `<h3>Mapa de memória (estilo NES, 64 KB)</h3>
+      <div class="sim"><div class="memmap" data-map style="flex:1;min-width:260px"></div>
+      <div style="flex:1;min-width:240px"><label class="f">Endereço (hex)<input data-k="a" value="FFFC" maxlength="4"></label>
+      <div class="result" style="margin-top:10px" aria-live="polite"></div></div></div>`;
+      const h = (n) => '$' + n.toString(16).toUpperCase().padStart(4, '0');
+      const run = () => {
+        const a = parseInt($('[data-k=a]', el).value, 16);
+        const idx = R.findIndex(r => a >= r[0] && a <= r[1]);
+        $('[data-map]', el).innerHTML = R.slice().reverse().map((r, i) => { const j = R.length - 1 - i; return `<div style="border-left:4px solid ${r[3]};${j === idx ? 'background:var(--surface2);border-color:' + r[3] : ''}"><span>${r[2]}</span><span style="color:var(--muted)">${h(r[0])}–${h(r[1])}</span></div>`; }).join('');
+        if (isNaN(a) || a > 0xFFFF || idx < 0) { $('.result', el).innerHTML = 'Escreve um endereço entre 0000 e FFFF.'; return; }
+        const r = R[idx], bits = a.toString(2).padStart(16, '0');
+        $('.result', el).innerHTML = `${h(a)} → <b>${r[2]}</b><br>${r[4]}<br>Binário: ${bits.slice(0, 4)} ${bits.slice(4, 8)} ${bits.slice(8, 12)} ${bits.slice(12)}<br>A15 = ${bits[0]}, A14 = ${bits[1]}, A13 = ${bits[2]}${idx === 0 || idx === 1 ? `<br>Endereço físico na RAM: ${h(a & 0x07FF)}` : ''}`;
+      };
+      el.addEventListener('input', run); run();
+    }
+  };
+
+  T.bank = {
+    tag: 'Cartuchos', title: 'Simulador de bank switching', desc: 'Vê como um mapper UxROM troca bancos de 16 KB.',
+    mount(el) {
+      el.innerHTML = `<h3>Simulador de mapper UxROM (128 KB = 8 bancos de 16 KB)</h3>
+      <p style="color:var(--muted);font-size:.9rem">A janela $8000–$BFFF mostra o banco selecionado; $C000–$FFFF mostra sempre o último banco (7), onde vive o código de arranque.</p>
+      <div class="fields"><label class="f">Escrever em $8000 (banco)<input type="range" data-k="b" min="0" max="7" value="0"></label>
+      <label class="f">Endereço lido pelo CPU (hex)<input data-k="a" value="9234" maxlength="4"></label></div>
+      <div class="mono" style="font-size:.8rem;color:var(--muted)">ROM física do cartucho:</div>
+      <div class="bank-grid" data-g></div>
+      <div class="result" style="margin-top:12px" aria-live="polite"></div>`;
+      const run = () => {
+        const b = +$('[data-k=b]', el).value, a = parseInt($('[data-k=a]', el).value, 16);
+        let bank = null, off = null;
+        if (a >= 0x8000 && a <= 0xBFFF) { bank = b; off = a - 0x8000; } else if (a >= 0xC000 && a <= 0xFFFF) { bank = 7; off = a - 0xC000; }
+        $('[data-g]', el).innerHTML = Array.from({ length: 8 }, (_, i) => `<div class="bank ${i === bank ? 'sel' : ''}" style="${i === b && i !== bank ? 'box-shadow:inset 0 0 0 2px var(--copper)' : ''}${i === 7 && i !== bank ? ';border-style:dashed' : ''}">B${i}<br>${(i * 16)}K</div>`).join('');
+        const phys = bank !== null ? bank * 0x4000 + off : null;
+        $('.result', el).innerHTML = `Registo do mapper = <b>${b}</b> → linhas A14–A16 da ROM = ${b.toString(2).padStart(3, '0')}<br>` +
+          (phys !== null ? `CPU lê $${a.toString(16).toUpperCase()} → banco <b>${bank}</b>, offset $${off.toString(16).toUpperCase().padStart(4, '0')} → endereço físico na ROM: <b>$${phys.toString(16).toUpperCase().padStart(5, '0')}</b>` : 'Esse endereço não está na zona da ROM ($8000–$FFFF).');
+      };
+      el.addEventListener('input', run); run();
+    }
+  };
+
+  window.TOOLS = T;
+  window.mountTools = function (root) {
+    root.querySelectorAll('[data-tool]').forEach(el => {
+      const t = T[el.dataset.tool]; if (!t || el.dataset.mounted) return;
+      el.classList.add('tool'); el.dataset.mounted = '1';
+      try { t.mount(el); } catch (e) { el.innerHTML = '<p>Não foi possível carregar esta ferramenta.</p>'; console.error(e); }
+    });
+  };
+
+  /* Ícones dos componentes */
+  const ic = {
+    res: '<rect x="12" y="14" width="28" height="12" rx="4" fill="var(--copper)"/><path d="M2 20h10M40 20h10" stroke="var(--muted)" stroke-width="2"/>',
+    cap: '<rect x="16" y="12" width="20" height="16" rx="2" fill="#b39a6a"/><rect x="16" y="12" width="4" height="16" fill="var(--silk)"/><rect x="32" y="12" width="4" height="16" fill="var(--silk)"/>',
+    ecap: '<rect x="16" y="6" width="20" height="28" rx="4" fill="#2f4a8a"/><rect x="30" y="6" width="6" height="28" fill="var(--silk)" opacity=".6"/>',
+    ind: '<rect x="14" y="10" width="24" height="20" rx="3" fill="#333"/><circle cx="26" cy="20" r="6" fill="none" stroke="var(--copper)" stroke-width="2"/>',
+    xtal: '<rect x="14" y="12" width="24" height="16" rx="2" fill="#c0c0c0"/><rect x="18" y="15" width="16" height="10" rx="1" fill="#999"/>',
+    led: '<path d="M18 26a8 8 0 0 1 16 0v4H18z" fill="#ff5a4a"/><path d="M22 30v6M30 30v6" stroke="var(--muted)" stroke-width="2"/>',
+    diode: '<rect x="12" y="14" width="28" height="12" rx="2" fill="#222"/><rect x="34" y="14" width="3" height="12" fill="var(--silk)"/>',
+    fet: '<rect x="16" y="12" width="20" height="12" rx="1" fill="#222"/><path d="M20 24v6M32 24v6M26 12V6" stroke="var(--muted)" stroke-width="2"/>',
+    ic5: '<rect x="16" y="12" width="20" height="16" rx="1" fill="#222"/><path d="M20 28v5M26 28v5M32 28v5M20 12V7M32 12V7" stroke="var(--muted)" stroke-width="2"/>',
+    ic6: '<rect x="16" y="12" width="20" height="16" rx="1" fill="#222"/><path d="M20 28v5M26 28v5M32 28v5M20 12V7M26 12V7M32 12V7" stroke="var(--muted)" stroke-width="2"/>',
+    soic: '<rect x="14" y="10" width="24" height="20" rx="1" fill="#222"/><circle cx="18" cy="14" r="1.5" fill="var(--silk)"/>' + [0, 1, 2, 3].map(i => `<path d="M${17 + i * 6} 10V5M${17 + i * 6} 30v5" stroke="var(--muted)" stroke-width="2"/>`).join(''),
+    qfn: '<rect x="14" y="8" width="24" height="24" rx="1" fill="#222"/><circle cx="18" cy="12" r="1.5" fill="var(--silk)"/><rect x="20" y="14" width="12" height="12" fill="#3a3a3a"/>',
+    dip: '<rect x="8" y="12" width="36" height="16" rx="1" fill="#222"/><path d="M8 18a2 2 0 0 1 0 4" fill="var(--bg2)"/>' + [0, 1, 2, 3, 4].map(i => `<path d="M${12 + i * 7} 12V7M${12 + i * 7} 28v5" stroke="var(--muted)" stroke-width="2"/>`).join(''),
+    mod: '<rect x="12" y="6" width="28" height="28" rx="1" fill="#bbb"/><rect x="12" y="6" width="28" height="8" fill="#2a2a2a"/>',
+    bat: '<rect x="10" y="10" width="30" height="20" rx="3" fill="#7a8aa0"/><rect x="40" y="16" width="3" height="8" fill="#7a8aa0"/>',
+    lcd: '<rect x="8" y="8" width="36" height="24" rx="2" fill="#111"/><rect x="11" y="11" width="30" height="18" fill="#2f6ad2" opacity=".7"/>',
+    spk: '<circle cx="26" cy="20" r="12" fill="#333"/><circle cx="26" cy="20" r="5" fill="#666"/>',
+    sw: '<rect x="14" y="10" width="24" height="20" rx="2" fill="#444"/><circle cx="26" cy="20" r="6" fill="#222"/>',
+    usb: '<rect x="12" y="13" width="28" height="14" rx="7" fill="#aaa"/><rect x="17" y="18" width="18" height="4" rx="2" fill="#333"/>',
+    edge: '<rect x="8" y="6" width="36" height="20" fill="#1f7a4a"/>' + [0, 1, 2, 3, 4, 5].map(i => `<rect x="${11 + i * 5.5}" y="22" width="3.5" height="12" fill="var(--gold)"/>`).join('')
+  };
+  window.compIcon = (k) => `<svg viewBox="0 0 52 40" width="52" height="40" aria-hidden="true">${ic[k] || ic.soic}</svg>`;
+})();

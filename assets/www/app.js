@@ -1,0 +1,348 @@
+(function () {
+  const C = window.COURSE, MODS = C.modules;
+  const $ = (s, r = document) => r.querySelector(s);
+  const main = $('#main'), side = $('#sidebar');
+
+  /* ---------- Armazenamento seguro ---------- */
+  const mem = {};
+  const LS = (function(){ try { return window['local'+'Storage']; } catch(e) { return null; } })();
+  const store = {
+    get(k, d) { try { const v = LS && LS.getItem(k); return v ? JSON.parse(v) : (k in mem ? mem[k] : d); } catch (e) { return k in mem ? mem[k] : d; } },
+    set(k, v) { mem[k] = v; try { LS && LS.setItem(k, JSON.stringify(v)); } catch (e) { } }
+  };
+  let done = store.get('cl_done', {});
+  let quizzes = store.get('cl_quiz', {});
+  const saveDone = () => { store.set('cl_done', done); updateProgress(); };
+
+  /* ---------- Tema ---------- */
+  const root = document.documentElement;
+  let theme = store.get('cl_theme', null) || (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+  root.setAttribute('data-theme', theme);
+  $('#themeBtn').addEventListener('click', () => { theme = theme === 'dark' ? 'light' : 'dark'; root.setAttribute('data-theme', theme); store.set('cl_theme', theme); });
+
+  /* ---------- Menu móvel ---------- */
+  const closeMenu = () => { side.classList.remove('open'); $('#scrim').classList.remove('show'); $('#menuBtn').setAttribute('aria-expanded', 'false'); };
+  $('#menuBtn').addEventListener('click', () => { const o = !side.classList.contains('open'); side.classList.toggle('open', o); $('#scrim').classList.toggle('show', o); $('#menuBtn').setAttribute('aria-expanded', String(o)); });
+  $('#scrim').addEventListener('click', closeMenu);
+
+  /* ---------- Progresso ---------- */
+  function updateProgress() {
+    const n = MODS.filter(m => done[m.id]).length, p = Math.round(n / MODS.length * 100);
+    $('#progressText').textContent = p + '%';
+    $('#progressBar').style.width = p + '%';
+    $('#progressPill').title = `${n} de ${MODS.length} módulos concluídos`;
+  }
+
+  /* ---------- Sidebar ---------- */
+  function renderSidebar(active) {
+    let i = 0;
+    side.innerHTML = `<nav class="side-topnav" aria-label="Secções"><a href="#/">Curso</a><a href="#/ferramentas">Ferramentas</a><a href="#/componentes">Componentes</a><a href="#/projeto">Projeto final</a></nav>` +
+      C.levels.map(l => {
+        const ms = MODS.filter(m => m.level === l.id);
+        const d = ms.filter(m => done[m.id]).length;
+        return `<div class="side-level"><h3><span><span class="lv">${l.tag}</span> · ${l.name}</span><span>${d}/${ms.length}</span></h3>` +
+          ms.map(m => { i++; return `<a class="side-link ${done[m.id] ? 'done' : ''} ${active === m.id ? 'active' : ''}" href="#/m/${m.id}"><span class="pad"></span><span><span class="num">${String(i).padStart(2, '0')}</span>${m.title}</span></a>`; }).join('') + '</div>';
+      }).join('') +
+      `<div class="side-level"><h3><span><span class="lv">EXTRA</span></span></h3>
+        <a class="side-link ${active === 'projeto' ? 'active' : ''}" href="#/projeto"><span class="pad" style="border-color:var(--copper)"></span><span>Projeto final: PIXEL‑1</span></a>
+        <a class="side-link ${active === 'ferramentas' ? 'active' : ''}" href="#/ferramentas"><span class="pad"></span><span>Ferramentas e simuladores</span></a>
+        <a class="side-link ${active === 'componentes' ? 'active' : ''}" href="#/componentes"><span class="pad"></span><span>Biblioteca de componentes</span></a>
+      </div>`;
+  }
+  side.addEventListener('click', e => { if (e.target.closest('a')) closeMenu(); });
+
+  /* ---------- Páginas ---------- */
+  const footer = `<footer class="foot">Consola Lab — curso de eletrónica e construção de consolas. Valores e referências de componentes são orientativos: confirma sempre na ficha técnica (datasheet) do fabricante.</footer>`;
+
+  function heroBoard() {
+    // Ilustração SVG de uma PCB de consola
+    const traces = [];
+    for (let i = 0; i < 8; i++) traces.push(`<path d="M${40 + i * 10} 30 V${70 + i * 4} H${150 - i * 2}" class="svg-cu" style="stroke-width:1.6;opacity:.85"/>`);
+    for (let i = 0; i < 6; i++) traces.push(`<path d="M290 ${120 + i * 9} H${330 + i * 6} V${250}" class="svg-cu" style="stroke-width:1.6;opacity:.85"/>`);
+    return `<svg viewBox="0 0 420 300" width="100%" role="img" aria-label="Ilustração de uma placa de consola portátil">
+      <defs><pattern id="g" width="10" height="10" patternUnits="userSpaceOnUse"><path d="M10 0H0V10" fill="none" stroke="#174a32" stroke-width=".6"/></pattern></defs>
+      <rect width="420" height="300" fill="#0c2a1c"/><rect width="420" height="300" fill="url(#g)"/>
+      <rect x="18" y="18" width="384" height="264" rx="28" fill="#13442d" stroke="#2c6a4a" stroke-width="2"/>
+      ${traces.join('')}
+      <rect x="140" y="40" width="140" height="104" rx="4" fill="#0a0f0d" stroke="#2c6a4a"/>
+      <rect x="148" y="48" width="124" height="88" fill="#1f3d6e"/>
+      ${[0, 1, 2, 3, 4, 5].map(i => `<rect x="${156 + i * 18}" y="${100 - (i % 3) * 14}" width="12" height="12" fill="${['#e7c35a', '#f07a6a', '#5fd39a', '#7cc4f0', '#e7c35a', '#f0b46a'][i]}"/>`).join('')}
+      <text x="210" y="160" text-anchor="middle" font-family="JetBrains Mono" font-size="9" fill="#e8f0ea" opacity=".8">LCD1 · ST7789</text>
+      <g fill="#0b1a14" stroke="#d99a4e" stroke-width="2"><rect x="56" y="180" width="22" height="60" rx="3"/><rect x="37" y="199" width="60" height="22" rx="3"/></g>
+      <circle cx="330" cy="200" r="15" fill="#0b1a14" stroke="#d99a4e" stroke-width="2"/><circle cx="364" cy="180" r="15" fill="#0b1a14" stroke="#d99a4e" stroke-width="2"/>
+      <text x="330" y="204" text-anchor="middle" font-family="JetBrains Mono" font-size="10" fill="#e8f0ea">B</text><text x="364" y="184" text-anchor="middle" font-family="JetBrains Mono" font-size="10" fill="#e8f0ea">A</text>
+      <rect x="180" y="178" width="60" height="60" rx="3" fill="#1a1a1a"/><circle cx="187" cy="185" r="2" fill="#e8f0ea"/>
+      <text x="210" y="212" text-anchor="middle" font-family="JetBrains Mono" font-size="9" fill="#bbb">RP2040</text>
+      ${Array.from({ length: 10 }, (_, i) => `<rect x="${183 + i * 5.5}" y="173" width="2.5" height="5" fill="#c9cfcc"/><rect x="${183 + i * 5.5}" y="238" width="2.5" height="5" fill="#c9cfcc"/>`).join('')}
+      <rect x="250" y="184" width="26" height="18" rx="1" fill="#1a1a1a"/><text x="263" y="196" text-anchor="middle" font-family="JetBrains Mono" font-size="6" fill="#bbb">W25Q</text>
+      <rect x="150" y="254" width="120" height="28" fill="#13442d"/>${Array.from({ length: 12 }, (_, i) => `<rect x="${154 + i * 9.6}" y="262" width="6" height="20" fill="#e7c35a"/>`).join('')}
+      <text x="210" y="252" text-anchor="middle" font-family="JetBrains Mono" font-size="8" fill="#e8f0ea" opacity=".75">J3 · CARTUCHO</text>
+      ${[[110, 170], [118, 170], [126, 170], [290, 168], [298, 168], [150, 250], [272, 250]].map(([x, y]) => `<rect x="${x}" y="${y}" width="5" height="3" fill="#b39a6a"/>`).join('')}
+      <circle cx="40" cy="40" r="6" fill="none" stroke="#e7c35a" stroke-width="3"/><circle cx="380" cy="40" r="6" fill="none" stroke="#e7c35a" stroke-width="3"/>
+      <circle cx="40" cy="260" r="6" fill="none" stroke="#e7c35a" stroke-width="3"/><circle cx="380" cy="260" r="6" fill="none" stroke="#e7c35a" stroke-width="3"/>
+      <text x="380" y="276" text-anchor="end" font-family="JetBrains Mono" font-size="8" fill="#e8f0ea" opacity=".7">PIXEL-1 rev A</text>
+    </svg>`;
+  }
+
+  function pageHome() {
+    const n = MODS.filter(m => done[m.id]).length;
+    const next = MODS.find(m => !done[m.id]) || MODS[0];
+    const totalMin = MODS.reduce((s, m) => s + parseInt(m.time), 0);
+    let idx = 0;
+    main.innerHTML = `
+    <section class="hero">
+      <div>
+        <div class="eyebrow">Curso completo · de iniciante a pro</div>
+        <h1 style="margin-top:10px">Constrói a tua própria <span>consola de videojogos</span></h1>
+        <p class="lead">Eletrónica, componentes, PCB, comandos, cartuchos, vídeo, áudio e firmware. ${MODS.length} módulos práticos com simuladores e calculadoras, até desenhares a PIXEL‑1 — uma consola portátil com cartuchos removíveis.</p>
+        <div class="cta-row"><a class="btn primary" href="#/m/${next.id}">${n ? 'Continuar' : 'Começar'}: ${next.title} →</a><a class="btn" href="#/projeto">Ver o projeto final</a></div>
+        <div class="stats"><div><b>${MODS.length}</b>módulos</div><div><b>${Object.keys(window.TOOLS).length}</b>ferramentas</div><div><b>${window.COMPONENTS.length}</b>componentes</div><div><b>~${Math.round(totalMin / 60)} h</b>de estudo</div></div>
+      </div>
+      <div class="hero-board">${heroBoard()}</div>
+    </section>
+    <div class="levels">${C.levels.map(l => { const ms = MODS.filter(m => m.level === l.id), d = ms.filter(m => done[m.id]).length; return `<a class="level-card" href="#/m/${ms[0].id}"><span class="lv">${l.tag}</span><b>${l.name}</b><small>${l.desc}</small><span class="mono" style="font-size:.75rem;color:var(--muted)">${d}/${ms.length} módulos</span><span class="meter"><span style="width:${d / ms.length * 100}%"></span></span></a>`; }).join('')}</div>
+    ${C.levels.map(l => `<h2>${l.tag.replace('NÍVEL', 'Nível')} — ${l.name}</h2><div class="module-list">${MODS.filter(m => m.level === l.id).map(m => { idx++; return `<a class="module-item ${done[m.id] ? 'done' : ''}" href="#/m/${m.id}"><span class="n">${String(idx).padStart(2, '0')}</span><span><b>${m.title}</b><small>${m.summary}</small></span></a>`; }).join('')}</div>`).join('')}
+    ${footer}`;
+  }
+
+  function hl(code) { return code; }
+
+  function pageModule(id) {
+    const i = MODS.findIndex(m => m.id === id);
+    if (i < 0) return pageNotFound();
+    const m = MODS[i], lvl = C.levels.find(l => l.id === m.level), prev = MODS[i - 1], next = MODS[i + 1];
+    main.innerHTML = `
+    <article class="lesson">
+      <header class="lesson-head">
+        <div class="eyebrow">${lvl.tag} · ${lvl.name} · Módulo ${String(i + 1).padStart(2, '0')}</div>
+        <h1 style="margin-top:8px;font-size:var(--text-xl)">${m.title}</h1>
+        <p class="lead" style="margin-top:10px">${m.summary}</p>
+        <div class="meta"><span>⏱ ${m.time}</span><span>${m.quiz.length} perguntas</span>${done[m.id] ? '<span style="color:var(--gold);border-color:var(--gold)">✓ Concluído</span>' : ''}</div>
+      </header>
+      <div class="objectives"><b>Vais aprender</b><ul>${m.objectives.map(o => `<li>${o}</li>`).join('')}</ul></div>
+      ${m.body}
+      <section class="quiz" aria-labelledby="qz"><h2 id="qz">Teste rápido</h2><div data-quiz></div><div class="score" data-score></div></section>
+      <div class="done-row"><button class="btn ${done[m.id] ? '' : 'primary'}" data-done>${done[m.id] ? '✓ Módulo concluído (desmarcar)' : 'Marcar módulo como concluído'}</button></div>
+      <nav class="lesson-nav" aria-label="Navegação entre módulos">
+        ${prev ? `<a href="#/m/${prev.id}"><small>← Anterior</small>${prev.title}</a>` : '<span></span>'}
+        ${next ? `<a class="next" href="#/m/${next.id}"><small>Seguinte →</small>${next.title}</a>` : `<a class="next" href="#/projeto"><small>Seguinte →</small>Projeto final: PIXEL‑1</a>`}
+      </nav>
+    </article>${footer}`;
+    renderQuiz(m);
+    $('[data-done]', main).addEventListener('click', () => { done[m.id] = !done[m.id]; if (!done[m.id]) delete done[m.id]; saveDone(); pageModule(id); renderSidebar(id); });
+  }
+
+  function renderQuiz(m) {
+    const box = $('[data-quiz]', main), sc = $('[data-score]', main);
+    const ans = quizzes[m.id] || {};
+    box.innerHTML = m.quiz.map((q, qi) => `<div class="q" data-q="${qi}"><p>${qi + 1}. ${q.q}</p>${q.o.map((o, oi) => `<button class="opt" data-o="${oi}">${o}</button>`).join('')}<div class="explain">${q.e}</div></div>`).join('');
+    const paint = () => {
+      let right = 0, answered = 0;
+      m.quiz.forEach((q, qi) => {
+        const el = box.querySelector(`[data-q="${qi}"]`), a = ans[qi];
+        if (a === undefined) return;
+        answered++; if (a === q.a) right++;
+        el.querySelectorAll('.opt').forEach((b, oi) => { b.disabled = true; if (oi === q.a) b.classList.add('right'); else if (oi === a) b.classList.add('wrong'); });
+        el.querySelector('.explain').classList.add('show');
+      });
+      sc.innerHTML = answered ? `Resultado: ${right}/${m.quiz.length} ${answered === m.quiz.length ? (right === m.quiz.length ? '— perfeito.' : '') + ' <button class="btn sm" data-reset style="margin-left:8px">Repetir</button>' : ''}` : '';
+      if (answered === m.quiz.length && right === m.quiz.length && !done[m.id]) { done[m.id] = true; saveDone(); renderSidebar(m.id); const d = $('[data-done]', main); if (d) { d.textContent = '✓ Módulo concluído (desmarcar)'; d.classList.remove('primary'); } }
+    };
+    box.addEventListener('click', e => {
+      const b = e.target.closest('.opt'); if (!b || b.disabled) return;
+      const qi = +b.closest('[data-q]').dataset.q; ans[qi] = +b.dataset.o; quizzes[m.id] = ans; store.set('cl_quiz', quizzes); paint();
+    });
+    sc.addEventListener('click', e => { if (e.target.closest('[data-reset]')) { delete quizzes[m.id]; store.set('cl_quiz', quizzes); renderQuiz(m); } });
+    paint();
+  }
+
+  function pageTools() {
+    const T = window.TOOLS;
+    main.innerHTML = `<div class="eyebrow">Bancada virtual</div><h1 style="margin-top:8px;font-size:var(--text-xl)">Ferramentas e simuladores</h1>
+    <p class="lead" style="margin-top:10px">Calculadoras e simuladores que vais usar durante todo o projeto. Também aparecem dentro dos módulos.</p>
+    <div class="tool-grid">${Object.entries(T).map(([k, t]) => `<a class="tool-card" href="#/ferramentas/${k}"><span class="tag">${t.tag}</span><b>${t.title}</b><small>${t.desc}</small></a>`).join('')}</div>${footer}`;
+  }
+  function pageTool(k) {
+    const t = window.TOOLS[k]; if (!t) return pageNotFound();
+    main.innerHTML = `<a href="#/ferramentas" class="mono" style="font-size:.8rem">← Todas as ferramentas</a><div class="eyebrow" style="margin-top:16px">${t.tag}</div><h1 style="margin-top:6px;font-size:var(--text-xl)">${t.title}</h1><p class="lead" style="margin-top:8px">${t.desc}</p><div data-tool="${k}"></div>${footer}`;
+  }
+
+  function pageComponents() {
+    const cats = ['Todos', ...new Set(window.COMPONENTS.map(c => c.cat))];
+    let cat = 'Todos', q = '';
+    main.innerHTML = `<div class="eyebrow">Referência</div><h1 style="margin-top:8px;font-size:var(--text-xl)">Biblioteca de componentes</h1>
+    <p class="lead" style="margin-top:10px">Os componentes que vais encontrar numa consola: para que servem, encapsulamento, valores típicos e onde os usar.</p>
+    <div class="search"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="search" placeholder="Procurar: MOSFET, flash, ecrã, USB…" aria-label="Procurar componentes" data-s></div>
+    <div class="chips" data-c>${cats.map(c => `<button class="chip ${c === cat ? 'on' : ''}" data-cat="${c}">${c}</button>`).join('')}</div>
+    <div class="comp-grid" data-g></div>${footer}`;
+    const draw = () => {
+      const norm = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+      const list = window.COMPONENTS.filter(c => (cat === 'Todos' || c.cat === cat) && (!q || norm([c.n, c.d, c.use, c.v, c.pkg, c.cat].join(' ')).includes(norm(q))));
+      $('[data-g]', main).innerHTML = list.length ? list.map(c => `<article class="comp"><header><span class="ico">${window.compIcon(c.ico)}</span><div><div class="cat">${c.cat}</div><b>${c.n}</b></div></header><p>${c.d}</p><dl><dt>Encaps.</dt><dd>${c.pkg}</dd><dt>Valores</dt><dd>${c.v}</dd><dt>Na consola</dt><dd>${c.use}</dd></dl></article>`).join('') : `<div class="empty">Nenhum componente encontrado para "${q.replace(/</g, '&lt;')}". Experimenta outra palavra.</div>`;
+      main.querySelectorAll('[data-cat]').forEach(b => b.classList.toggle('on', b.dataset.cat === cat));
+    };
+    $('[data-s]', main).addEventListener('input', e => { q = e.target.value.trim(); draw(); });
+    $('[data-c]', main).addEventListener('click', e => { const b = e.target.closest('[data-cat]'); if (b) { cat = b.dataset.cat; draw(); } });
+    draw();
+  }
+
+  function pageProject() {
+    const bom = [
+      ['U1', 'RP2040', 'QFN‑56', 1, 'Microcontrolador'],
+      ['U2', 'W25Q128JVSIQ', 'SOIC‑8', 1, 'Flash do firmware (16 MB)'],
+      ['U3', 'AP2112K‑3.3', 'SOT‑23‑5', 1, 'LDO 3,3 V 600 mA'],
+      ['U4', 'MCP73831T‑2ACI', 'SOT‑23‑5', 1, 'Carregador LiPo (R_PROG 2 kΩ → 500 mA)'],
+      ['U5', 'PAM8302AAD', 'SOIC‑8', 1, 'Amplificador de áudio'],
+      ['U6', 'USBLC6‑2SC6', 'SOT‑23‑6', 1, 'Proteção ESD USB'],
+      ['Q1', 'AO3401A', 'SOT‑23', 1, 'Power path (P‑MOS)'],
+      ['Q2, Q3', 'AO3400A', 'SOT‑23', 2, 'Retroiluminação e vibração'],
+      ['D1', 'SS14', 'SMA', 1, 'Schottky VBUS → VSYS'],
+      ['D2', 'BAT54', 'SOT‑23', 1, 'Roda livre do motor'],
+      ['Y1', 'Cristal 12 MHz', '3225', 1, 'Relógio do RP2040'],
+      ['C×14', '100 nF X7R', '0603', 14, 'Desacoplamento'],
+      ['C×6', '10 µF X5R', '0805', 6, 'Reguladores e bulk'],
+      ['C×2', '15 pF C0G', '0603', 2, 'Carga do cristal (ajustar ao CL)'],
+      ['R', '27 Ω', '0603', 2, 'Série USB D+/D−'],
+      ['R', '5,1 kΩ', '0603', 2, 'CC1/CC2 USB‑C'],
+      ['R', '1 kΩ / 10 kΩ / 100 kΩ', '0603', 10, 'Diversos, pull‑ups, divisor da bateria'],
+      ['R', '2 kΩ', '0603', 1, 'R_PROG do carregador'],
+      ['J1', 'USB‑C 16 pinos', 'SMD', 1, 'Carregar e programar'],
+      ['J2', 'JST‑PH 2 pinos', 'THT/SMD', 1, 'Bateria'],
+      ['J3', 'Conector de borda 2×5 (ou 1×10)', 'THT', 1, 'Slot do cartucho'],
+      ['J4', 'FPC/pinos do ecrã', '—', 1, 'Ecrã ST7789 320×240 2,4"'],
+      ['SW1–8', 'Tact 4×4 ou pads + membrana', 'SMD', 8, 'Cruz, A, B, Start, Select'],
+      ['SW9, SW10', 'Tact 3×4', 'SMD', 2, 'RESET e BOOTSEL'],
+      ['SW11', 'Interruptor deslizante', 'SMD', 1, 'ON/OFF'],
+      ['LS1', 'Altifalante 8 Ω 1 W 20 mm', '—', 1, 'Som'],
+      ['M1', 'Motor ERM 10 mm', '—', 1, 'Vibração (opcional)'],
+      ['BT1', 'LiPo 1S 1200 mAh com PCM', '—', 1, 'Bateria']
+    ];
+    const pins = [
+      ['GP0 / GP1', 'UART0 TX / RX', 'Debug (printf)'],
+      ['GP2–GP5', 'BTN_UP, BTN_DOWN, BTN_LEFT, BTN_RIGHT', 'Entradas com pull‑up, ativas a baixo'],
+      ['GP6–GP9', 'BTN_A, BTN_B, BTN_START, BTN_SELECT', 'Entradas com pull‑up, ativas a baixo'],
+      ['GP10 / GP11 / GP12', 'CART_SCK / CART_MOSI / CART_MISO', 'SPI1'],
+      ['GP13 / GP14', 'CART_CS_ROM / CART_CS_SAVE', 'Chip selects do cartucho'],
+      ['GP15', 'CART_DET', 'Pull‑up; 0 = cartucho presente'],
+      ['GP16', 'LCD_DC', 'Dados/Comando'],
+      ['GP17 / GP18 / GP19', 'LCD_CS / LCD_SCK / LCD_MOSI', 'SPI0'],
+      ['GP20 / GP21', 'LCD_RST / LCD_BL', 'BL por PWM → Q2'],
+      ['GP22', 'AUDIO_PWM', '→ filtro RC → PAM8302'],
+      ['GP23', 'AMP_SD', 'Desliga o amplificador em silêncio'],
+      ['GP24', 'VIB', '→ Q3 → motor'],
+      ['GP25', 'LED_STATUS', 'LED de estado'],
+      ['GP26 (ADC0)', 'VBAT_SENSE', 'Divisor 100k/100k'],
+      ['GP28', 'CHG_STAT', 'Estado do MCP73831']
+    ];
+    const phases = [
+      ['Fase 1 — Protótipo em breadboard', 'Raspberry Pi Pico + módulo ST7789 + 8 botões + PAM8302 em módulo. Escreve os drivers de ecrã, input e áudio. Faz um jogo simples (Pong ou Snake) a 60 FPS.', ['eletricidade', 'mcu', 'video']],
+      ['Fase 2 — Cartucho de protótipo', 'Módulo W25Q numa placa perfurada com um conector de borda. Escreve o leitor de cabeçalho, o CRC32 e o "flasher" por USB.', ['cartuchos', 'protocolos']],
+      ['Fase 3 — Esquema completo no KiCad', 'Folhas: Alimentação, MCU (copiar o design de referência do RP2040), Ecrã, Áudio, Input, Cartucho. ERC a zero.', ['kicad', 'alimentacao']],
+      ['Fase 4 — Layout rev‑A', '4 camadas (Sinal/GND/Alimentação/Sinal). Mecânica primeiro, depois MCU, flash e cristal. DRC a zero. Exporta STEP e desenha a caixa em paralelo.', ['camadas', 'layout']],
+      ['Fase 5 — Fabrico e bring‑up', 'Encomenda 5 placas + stencil (ou PCBA). Segue a checklist de bring‑up. Regista a errata.', ['fabrico', 'debug']],
+      ['Fase 6 — PCB do cartucho', '2 camadas, espessura do slot, ouro duro e chanfro nos dedos, GND/3V3 mais longos, pull‑ups nos CS.', ['cartuchos', 'mappers']],
+      ['Fase 7 — Firmware de sistema', 'Arranque, menu, deteção de cartucho, saves em FRAM, gestão da bateria, dois núcleos.', ['firmware']],
+      ['Fase 8 — Rev‑B e produto', 'Corrige a errata, finaliza caixa, membranas, embalagem. Publica o hardware e o SDK.', ['produto']]
+    ];
+    const title = id => (MODS.find(m => m.id === id) || {}).title;
+    main.innerHTML = `
+    <div class="eyebrow">Projeto final</div>
+    <h1 style="margin-top:8px;font-size:var(--text-xl)">PIXEL‑1: a tua consola portátil com cartuchos</h1>
+    <p class="lead" style="margin-top:10px">Tudo o que aprendeste, junto numa consola real. Usa esta página como guia de construção: especificações, diagrama, lista de materiais, pinout e as fases do projeto.</p>
+    <figure style="padding:0;overflow:hidden">${heroBoard()}</figure>
+    <h2>Especificações</h2>
+    <div class="tbl-wrap"><table>
+      <tr><th>Bloco</th><th>Escolha</th></tr>
+      <tr><td>CPU</td><td>RP2040, 2× Cortex‑M0+ a 133 MHz, 264 KB SRAM</td></tr>
+      <tr><td>Firmware</td><td>16 MB QSPI (W25Q128)</td></tr>
+      <tr><td>Ecrã</td><td>2,4" IPS 320×240, ST7789, SPI 62,5 MHz</td></tr>
+      <tr><td>Áudio</td><td>PWM 8 bits a 22 050 Hz → PAM8302 → altifalante 8 Ω</td></tr>
+      <tr><td>Input</td><td>Cruz + A, B, Start, Select (8 botões), vibração</td></tr>
+      <tr><td>Cartucho</td><td>SPI: flash W25Q128 (jogo) + FRAM 32 KB (saves), conector de borda de 10 contactos</td></tr>
+      <tr><td>Energia</td><td>USB‑C 5 V, LiPo 1200 mAh, MCP73831, power path, LDO 3,3 V</td></tr>
+      <tr><td>Placa</td><td>4 camadas, 1,6 mm, ENIG</td></tr>
+    </table></div>
+    <h2>Fases do projeto</h2>
+    <ol class="steps">${phases.map(([t, d, ms]) => `<li><b>${t}</b><p style="margin:4px 0 6px">${d}</p><span class="mono" style="font-size:.75rem;color:var(--muted)">Módulos: ${ms.map(id => `<a href="#/m/${id}">${title(id)}</a>`).join(' · ')}</span></li>`).join('')}</ol>
+    <h2>Lista de materiais (BOM) da placa principal</h2>
+    <div class="tbl-wrap"><table><tr><th>Ref.</th><th>Componente</th><th>Encaps.</th><th>Qtd.</th><th>Função</th></tr>${bom.map(r => `<tr><td class="mono">${r[0]}</td><td><b>${r[1]}</b></td><td>${r[2]}</td><td>${r[3]}</td><td>${r[4]}</td></tr>`).join('')}</table></div>
+    <h3>Cartucho</h3>
+    <div class="tbl-wrap"><table><tr><th>Ref.</th><th>Componente</th><th>Encaps.</th><th>Qtd.</th><th>Função</th></tr>
+      <tr><td class="mono">U1</td><td><b>W25Q128JVSIQ</b></td><td>SOIC‑8</td><td>1</td><td>ROM do jogo (16 MB)</td></tr>
+      <tr><td class="mono">U2</td><td><b>FM25V02A</b></td><td>SOIC‑8</td><td>1</td><td>Saves (FRAM 32 KB)</td></tr>
+      <tr><td class="mono">C1, C2</td><td><b>100 nF</b></td><td>0603</td><td>2</td><td>Desacoplamento</td></tr>
+      <tr><td class="mono">R1, R2</td><td><b>10 kΩ</b></td><td>0603</td><td>2</td><td>Pull‑up dos CS</td></tr>
+    </table></div>
+    <h2>Pinout do RP2040</h2>
+    <div class="tbl-wrap"><table><tr><th>GPIO</th><th>Sinal</th><th>Notas</th></tr>${pins.map(r => `<tr><td class="mono">${r[0]}</td><td class="mono">${r[1]}</td><td>${r[2]}</td></tr>`).join('')}</table></div>
+    <h2>Checklist antes de encomendar a PCB</h2>
+    <ul class="checklist">${[
+      'ERC sem erros e todos os pinos não usados marcados com "no connect".',
+      'Cada footprint verificado contra a ficha técnica; impressão 1:1 em papel com os componentes por cima.',
+      'Pinout do módulo de ecrã confirmado no exemplar que tens na mão.',
+      'Condensadores de 100 nF junto a cada IOVDD/DVDD do RP2040, cristal a menos de 5 mm.',
+      'Flash QSPI a menos de 10 mm do RP2040, pistas curtas.',
+      'USB: par diferencial, 27 Ω série, ESD junto ao conector, 5,1 kΩ em CC1 e CC2.',
+      'Plano de GND contínuo em L2, stitching vias nas bordas.',
+      'Conector do cartucho com chave mecânica e pull‑up em CART_DET.',
+      'Pontos de teste: 3V3, VBAT, VBUS, GND, SWCLK, SWDIO, UART TX/RX.',
+      'Serigrafia: polaridades, pino 1, nome, revisão e data.',
+      'DRC sem erros com as regras do fabricante.',
+      'Gerbers revistos num visualizador antes de enviar.'
+    ].map(t => `<li><input type="checkbox" aria-label="feito"><span>${t}</span></li>`).join('')}</ul>
+    <h2>Esqueleto de firmware</h2>
+<pre><code><span class="c">// main.c — PIXEL-1</span>
+<span class="k">int</span> main(<span class="k">void</span>) {
+    board_init();            <span class="c">// relógios, GPIO, pull-ups</span>
+    lcd_init(); lcd_backlight_fade(<span class="n">0</span>, <span class="n">70</span>);
+    audio_init(<span class="n">22050</span>);
+    multicore_launch_core1(core1_main);   <span class="c">// vídeo + áudio</span>
+
+    <span class="k">const</span> game_t *g = &builtin_menu;
+    <span class="k">if</span> (cart_present() && cart_read_header(&hdr) && cart_valid(&hdr))
+        g = cart_load(&hdr);
+    run_game(g);             <span class="c">// ciclo a 60 FPS (ver módulo Firmware)</span>
+}</code></pre>
+    ${footer}`;
+  }
+
+  function pageNotFound() { main.innerHTML = `<h1 style="font-size:var(--text-xl)">Página não encontrada</h1><p class="lead">Esta página não existe. <a href="#/">Voltar ao curso</a>.</p>`; }
+
+  /* ---------- Copiar código ---------- */
+  function addCopy() {
+    main.querySelectorAll('pre').forEach(p => {
+      if (p.querySelector('.copy-btn')) return;
+      const b = document.createElement('button'); b.className = 'copy-btn'; b.textContent = 'copiar'; b.type = 'button';
+      b.addEventListener('click', () => {
+        const txt = p.querySelector('code').innerText;
+        const ok = () => { b.textContent = 'copiado'; setTimeout(() => (b.textContent = 'copiar'), 1200); };
+        try { navigator.clipboard.writeText(txt).then(ok, () => { b.textContent = 'seleciona e copia'; }); } catch (e) { b.textContent = 'seleciona e copia'; }
+      });
+      p.appendChild(b);
+    });
+  }
+
+  /* ---------- Router ---------- */
+  function route() {
+    let h = '';
+    try { h = location.hash.replace(/^#/, ''); } catch (e) { }
+    const parts = h.split('/').filter(Boolean);
+    let active = 'home', navKey = 'home';
+    if (parts[0] === 'm') { pageModule(parts[1]); active = parts[1]; navKey = 'home'; }
+    else if (parts[0] === 'ferramentas' && parts[1]) { pageTool(parts[1]); active = 'ferramentas'; navKey = 'ferramentas'; }
+    else if (parts[0] === 'ferramentas') { pageTools(); active = 'ferramentas'; navKey = 'ferramentas'; }
+    else if (parts[0] === 'componentes') { pageComponents(); active = 'componentes'; navKey = 'componentes'; }
+    else if (parts[0] === 'projeto') { pageProject(); active = 'projeto'; navKey = 'projeto'; }
+    else pageHome();
+    document.querySelectorAll('[data-nav]').forEach(a => a.classList.toggle('active', a.dataset.nav === navKey));
+    renderSidebar(active);
+    window.mountTools(main);
+    addCopy();
+    window.scrollTo(0, 0);
+    const sa = side.querySelector('.side-link.active'); if (sa && sa.scrollIntoView) sa.scrollIntoView({ block: 'nearest' });
+    const t = main.querySelector('h1'); document.title = (t ? t.textContent + ' — ' : '') + 'Consola Lab';
+  }
+  window.addEventListener('hashchange', route);
+  updateProgress();
+  route();
+})();
