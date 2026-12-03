@@ -1,0 +1,16 @@
+GPIO,Sinal,Notas
+GP0 / GP1,UART0 TX / RX,Debug (printf)
+GP2–GP5,"BTN_UP, BTN_DOWN, BTN_LEFT, BTN_RIGHT","Entradas com pull‑up, ativas a baixo"
+GP6–GP9,"BTN_A, BTN_B, BTN_START, BTN_SELECT","Entradas com pull‑up, ativas a baixo"
+GP10 / GP11 / GP12,CART_SCK / CART_MOSI / CART_MISO,SPI1
+GP13 / GP14,CART_CS_ROM / CART_CS_SAVE,Chip selects do cartucho
+GP15,CART_DET,Pull‑up; 0 = cartucho presente
+GP16,LCD_DC,Dados/Comando
+GP17 / GP18 / GP19,LCD_CS / LCD_SCK / LCD_MOSI,SPI0
+GP20 / GP21,LCD_RST / LCD_BL,BL por PWM → Q2
+GP22,AUDIO_PWM,→ filtro RC → PAM8302
+GP23,AMP_SD,Desliga o amplificador em silêncio
+GP24,VIB,→ Q3 → motor
+GP25,LED_STATUS,LED de estado
+GP26 (ADC0),VBAT_SENSE,Divisor 100k/100k
+GP28,CHG_STAT,Estado do MCP73831

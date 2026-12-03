@@ -1,0 +1,33 @@
+Grupo,Ref,Componente,Encapsulamento,Qtd,Funcao
+Placa,U1,RP2040,QFN-56,1,Microcontrolador
+Placa,U2,W25Q128JVSIQ,SOIC-8,1,Flash do firmware (16 MB)
+Placa,U3,AP2112K-3.3,SOT-23-5,1,"LDO 3,3 V 600 mA"
+Placa,U4,MCP73831T-2ACI,SOT-23-5,1,Carregador LiPo (R_PROG 2 kΩ → 500 mA)
+Placa,U5,PAM8302AAD,SOIC-8,1,Amplificador de áudio
+Placa,U6,USBLC6-2SC6,SOT-23-6,1,Proteção ESD USB
+Placa,Q1,AO3401A,SOT-23,1,Power path (P‑MOS)
+Placa,"Q2, Q3",AO3400A,SOT-23,2,Retroiluminação e vibração
+Placa,D1,SS14,SMA,1,Schottky VBUS → VSYS
+Placa,D2,BAT54,SOT-23,1,Roda livre do motor
+Placa,Y1,Cristal 12 MHz,3225,1,Relógio do RP2040
+Placa,C×14,100 nF X7R,0603,14,Desacoplamento
+Placa,C×6,10 µF X5R,0805,6,Reguladores e bulk
+Placa,C×2,15 pF C0G,0603,2,Carga do cristal (ajustar ao CL)
+Placa,R,27 Ω,0603,2,Série USB D+/D−
+Placa,R,"5,1 kΩ",0603,2,CC1/CC2 USB‑C
+Placa,R,1 kΩ / 10 kΩ / 100 kΩ,0603,10,"Diversos, pull‑ups, divisor da bateria"
+Placa,R,2 kΩ,0603,1,R_PROG do carregador
+Placa,J1,USB-C 16 pinos,SMD,1,Carregar e programar
+Placa,J2,JST-PH 2 pinos,THT/SMD,1,Bateria
+Placa,J3,Conector de borda 2×5 (ou 1×10),THT,1,Slot do cartucho
+Placa,J4,FPC/pinos do ecrã,—,1,"Ecrã ST7789 320×240 2,4"""
+Placa,SW1–8,Tact 4×4 ou pads + membrana,SMD,8,"Cruz, A, B, Start, Select"
+Placa,"SW9, SW10",Tact 3×4,SMD,2,RESET e BOOTSEL
+Placa,SW11,Interruptor deslizante,SMD,1,ON/OFF
+Placa,LS1,Altifalante 8 Ω 1 W 20 mm,—,1,Som
+Placa,M1,Motor ERM 10 mm,—,1,Vibração (opcional)
+Placa,BT1,LiPo 1S 1200 mAh com PCM,—,1,Bateria
+Cartucho,U1,W25Q128JVSIQ,SOIC-8,1,ROM do jogo (16 MB)
+Cartucho,U2,FM25V02A,SOIC-8,1,Saves (FRAM 32 KB)
+Cartucho,"C1, C2",100 nF,0603,2,Desacoplamento
+Cartucho,"R1, R2",10 kΩ,0603,2,Pull‑up dos CS

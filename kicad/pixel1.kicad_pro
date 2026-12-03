@@ -1,0 +1,101 @@
+{
+  "meta": {
+    "filename": "pixel1.kicad_pro",
+    "version": 1
+  },
+  "board": {
+    "design_settings": {
+      "rules": {
+        "min_clearance": 0.1,
+        "min_track_width": 0.1,
+        "min_via_diameter": 0.45,
+        "min_through_hole_diameter": 0.2,
+        "min_copper_edge_clearance": 0.2,
+        "min_hole_to_hole": 0.25
+      },
+      "defaults": {
+        "copper_line_width": 0.2,
+        "copper_text_size_h": 1.5,
+        "copper_text_size_v": 1.5
+      }
+    }
+  },
+  "net_settings": {
+    "classes": [
+      {
+        "name": "Default",
+        "clearance": 0.15,
+        "track_width": 0.2,
+        "via_diameter": 0.6,
+        "via_drill": 0.3,
+        "diff_pair_width": 0.2,
+        "diff_pair_gap": 0.25,
+        "pcb_color": "rgba(0, 0, 0, 0.000)",
+        "schematic_color": "rgba(0, 0, 0, 0.000)",
+        "wire_width": 6,
+        "bus_width": 12,
+        "line_style": 0
+      },
+      {
+        "name": "Potencia",
+        "clearance": 0.15,
+        "track_width": 0.4,
+        "via_diameter": 0.7,
+        "via_drill": 0.35,
+        "diff_pair_width": 0.2,
+        "diff_pair_gap": 0.25,
+        "pcb_color": "rgba(0, 0, 0, 0.000)",
+        "schematic_color": "rgba(0, 0, 0, 0.000)",
+        "wire_width": 6,
+        "bus_width": 12,
+        "line_style": 0
+      },
+      {
+        "name": "USB",
+        "clearance": 0.15,
+        "track_width": 0.3,
+        "via_diameter": 0.6,
+        "via_drill": 0.3,
+        "diff_pair_width": 0.3,
+        "diff_pair_gap": 0.15,
+        "pcb_color": "rgba(0, 0, 0, 0.000)",
+        "schematic_color": "rgba(0, 0, 0, 0.000)",
+        "wire_width": 6,
+        "bus_width": 12,
+        "line_style": 0
+      }
+    ],
+    "meta": {
+      "version": 3
+    },
+    "netclass_patterns": [
+      {
+        "netclass": "Potencia",
+        "pattern": "VBUS"
+      },
+      {
+        "netclass": "Potencia",
+        "pattern": "VSYS"
+      },
+      {
+        "netclass": "Potencia",
+        "pattern": "VBAT"
+      },
+      {
+        "netclass": "Potencia",
+        "pattern": "+3V3"
+      },
+      {
+        "netclass": "USB",
+        "pattern": "USB_D*"
+      }
+    ]
+  },
+  "sheets": [
+    [
+      null,
+      "Root"
+    ]
+  ],
+  "text_variables": {}
+}

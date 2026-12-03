@@ -1,0 +1,20 @@
+(kicad_sch (version 20231120) (generator eeschema)
+  (paper "A4")
+
+  (title_block
+    (title "PIXEL-1 - Ecra")
+    (date "2026-12-03")
+    (rev "A")
+    (company "Consola Lab")
+  )
+  (lib_symbols)
+
+  (text "A fazer nesta folha: Conector ST7789 (SPI0), retroiluminacao com AO3400A (GP21 PWM)"
+    (at 25 30 0)
+    (effects (font (size 1.8 1.8)))
+  )
+
+  (sheet_instances
+    (path "/" (page "1"))
+  )
+)

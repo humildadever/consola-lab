@@ -1,0 +1,40 @@
+name: firmware
+on:
+  push:
+  pull_request:
+jobs:
+  host-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: ./firmware/tests/run_tests.sh
+  kicad-files:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install kiutils
+      - run: |
+          python3 - <<'PY'
+          import glob, json
+          from kiutils.board import Board
+          from kiutils.schematic import Schematic
+          Board.from_file('kicad/pixel1.kicad_pcb')
+          for f in glob.glob('kicad/*.kicad_sch'): Schematic.from_file(f)
+          json.load(open('kicad/pixel1.kicad_pro'))
+          print('ficheiros KiCad legiveis')
+          PY
+  pico-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y cmake gcc-arm-none-eabi libnewlib-arm-none-eabi build-essential
+      - run: git clone --depth 1 --branch 2.1.1 --recurse-submodules --shallow-submodules https://github.com/raspberrypi/pico-sdk /tmp/pico-sdk
+      - run: |
+          cp /tmp/pico-sdk/external/pico_sdk_import.cmake firmware/
+          cd firmware
+          cmake -B build -DPICO_SDK_PATH=/tmp/pico-sdk
+          cmake --build build -j4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pixel1-uf2
+          path: firmware/build/pixel1.uf2

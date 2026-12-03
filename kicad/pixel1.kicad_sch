@@ -1,0 +1,94 @@
+(kicad_sch (version 20231120) (generator eeschema)
+  (paper "A4")
+
+  (title_block
+    (title "PIXEL-1 rev A")
+    (date "2026-12-03")
+    (rev "A")
+    (company "Consola Lab")
+    (comment 1 "Esqueleto: preenche cada folha seguindo o curso")
+  )
+  (lib_symbols)
+
+  (sheet (at 25 40) (size 60 30) (fields_autoplaced)
+    (stroke (width 0.15) (type solid))
+    (fill (color 0 0 0 0))
+    (uuid 2107f199-0191-4914-afe2-428625897466)
+    (property "Sheet name" "Alimentacao" (id 0) (at 25 39))
+    (property "Sheet file" "alimentacao.kicad_sch" (id 1) (at 25 71))
+    (instances
+      (project "pixel1"
+        (path "/None/2107f199-0191-4914-afe2-428625897466" (page "2"))
+      )
+    )
+  )
+
+  (sheet (at 105 40) (size 60 30) (fields_autoplaced)
+    (stroke (width 0.15) (type solid))
+    (fill (color 0 0 0 0))
+    (uuid 2a07bf8d-f918-427a-8dbb-a926545ed465)
+    (property "Sheet name" "MCU" (id 0) (at 105 39))
+    (property "Sheet file" "mcu.kicad_sch" (id 1) (at 105 71))
+    (instances
+      (project "pixel1"
+        (path "/None/2a07bf8d-f918-427a-8dbb-a926545ed465" (page "3"))
+      )
+    )
+  )
+
+  (sheet (at 185 40) (size 60 30) (fields_autoplaced)
+    (stroke (width 0.15) (type solid))
+    (fill (color 0 0 0 0))
+    (uuid b6dfd864-9bee-44f5-8ea6-3944c8370438)
+    (property "Sheet name" "Ecra" (id 0) (at 185 39))
+    (property "Sheet file" "ecra.kicad_sch" (id 1) (at 185 71))
+    (instances
+      (project "pixel1"
+        (path "/None/b6dfd864-9bee-44f5-8ea6-3944c8370438" (page "4"))
+      )
+    )
+  )
+
+  (sheet (at 25 100) (size 60 30) (fields_autoplaced)
+    (stroke (width 0.15) (type solid))
+    (fill (color 0 0 0 0))
+    (uuid fe1893bd-5f40-436d-9c31-2ca7649f4607)
+    (property "Sheet name" "Audio" (id 0) (at 25 99))
+    (property "Sheet file" "audio.kicad_sch" (id 1) (at 25 131))
+    (instances
+      (project "pixel1"
+        (path "/None/fe1893bd-5f40-436d-9c31-2ca7649f4607" (page "5"))
+      )
+    )
+  )
+
+  (sheet (at 105 100) (size 60 30) (fields_autoplaced)
+    (stroke (width 0.15) (type solid))
+    (fill (color 0 0 0 0))
+    (uuid 20731fe5-42a5-44f9-ac64-ae97f4e8cd27)
+    (property "Sheet name" "Input" (id 0) (at 105 99))
+    (property "Sheet file" "input.kicad_sch" (id 1) (at 105 131))
+    (instances
+      (project "pixel1"
+        (path "/None/20731fe5-42a5-44f9-ac64-ae97f4e8cd27" (page "6"))
+      )
+    )
+  )
+
+  (sheet (at 185 100) (size 60 30) (fields_autoplaced)
+    (stroke (width 0.15) (type solid))
+    (fill (color 0 0 0 0))
+    (uuid 24bf2f2a-2fc3-441a-95cb-8c48b259a6bf)
+    (property "Sheet name" "Cartucho" (id 0) (at 185 99))
+    (property "Sheet file" "cartucho.kicad_sch" (id 1) (at 185 131))
+    (instances
+      (project "pixel1"
+        (path "/None/24bf2f2a-2fc3-441a-95cb-8c48b259a6bf" (page "7"))
+      )
+    )
+  )
+
+  (sheet_instances
+    (path "/" (page "1"))
+  )
+)

@@ -1,0 +1,20 @@
+(kicad_sch (version 20231120) (generator eeschema)
+  (paper "A4")
+
+  (title_block
+    (title "PIXEL-1 - MCU")
+    (date "2026-12-03")
+    (rev "A")
+    (company "Consola Lab")
+  )
+  (lib_symbols)
+
+  (text "A fazer nesta folha: RP2040, flash QSPI W25Q128, cristal 12 MHz, desacoplamento, SWD, BOOTSEL/RESET"
+    (at 25 30 0)
+    (effects (font (size 1.8 1.8)))
+  )
+
+  (sheet_instances
+    (path "/" (page "1"))
+  )
+)
