@@ -1,94 +1,276 @@
-(kicad_sch (version 20231120) (generator eeschema)
-  (paper "A4")
-
-  (title_block
-    (title "PIXEL-1 rev A")
-    (date "2026-12-03")
-    (rev "A")
-    (company "Consola Lab")
-    (comment 1 "Esqueleto: preenche cada folha seguindo o curso")
-  )
-  (lib_symbols)
-
-  (sheet (at 25 40) (size 60 30) (fields_autoplaced)
-    (stroke (width 0.15) (type solid))
-    (fill (color 0 0 0 0))
-    (uuid 2107f199-0191-4914-afe2-428625897466)
-    (property "Sheet name" "Alimentacao" (id 0) (at 25 39))
-    (property "Sheet file" "alimentacao.kicad_sch" (id 1) (at 25 71))
-    (instances
-      (project "pixel1"
-        (path "/None/2107f199-0191-4914-afe2-428625897466" (page "2"))
-      )
-    )
-  )
-
-  (sheet (at 105 40) (size 60 30) (fields_autoplaced)
-    (stroke (width 0.15) (type solid))
-    (fill (color 0 0 0 0))
-    (uuid 2a07bf8d-f918-427a-8dbb-a926545ed465)
-    (property "Sheet name" "MCU" (id 0) (at 105 39))
-    (property "Sheet file" "mcu.kicad_sch" (id 1) (at 105 71))
-    (instances
-      (project "pixel1"
-        (path "/None/2a07bf8d-f918-427a-8dbb-a926545ed465" (page "3"))
-      )
-    )
-  )
-
-  (sheet (at 185 40) (size 60 30) (fields_autoplaced)
-    (stroke (width 0.15) (type solid))
-    (fill (color 0 0 0 0))
-    (uuid b6dfd864-9bee-44f5-8ea6-3944c8370438)
-    (property "Sheet name" "Ecra" (id 0) (at 185 39))
-    (property "Sheet file" "ecra.kicad_sch" (id 1) (at 185 71))
-    (instances
-      (project "pixel1"
-        (path "/None/b6dfd864-9bee-44f5-8ea6-3944c8370438" (page "4"))
-      )
-    )
-  )
-
-  (sheet (at 25 100) (size 60 30) (fields_autoplaced)
-    (stroke (width 0.15) (type solid))
-    (fill (color 0 0 0 0))
-    (uuid fe1893bd-5f40-436d-9c31-2ca7649f4607)
-    (property "Sheet name" "Audio" (id 0) (at 25 99))
-    (property "Sheet file" "audio.kicad_sch" (id 1) (at 25 131))
-    (instances
-      (project "pixel1"
-        (path "/None/fe1893bd-5f40-436d-9c31-2ca7649f4607" (page "5"))
-      )
-    )
-  )
-
-  (sheet (at 105 100) (size 60 30) (fields_autoplaced)
-    (stroke (width 0.15) (type solid))
-    (fill (color 0 0 0 0))
-    (uuid 20731fe5-42a5-44f9-ac64-ae97f4e8cd27)
-    (property "Sheet name" "Input" (id 0) (at 105 99))
-    (property "Sheet file" "input.kicad_sch" (id 1) (at 105 131))
-    (instances
-      (project "pixel1"
-        (path "/None/20731fe5-42a5-44f9-ac64-ae97f4e8cd27" (page "6"))
-      )
-    )
-  )
-
-  (sheet (at 185 100) (size 60 30) (fields_autoplaced)
-    (stroke (width 0.15) (type solid))
-    (fill (color 0 0 0 0))
-    (uuid 24bf2f2a-2fc3-441a-95cb-8c48b259a6bf)
-    (property "Sheet name" "Cartucho" (id 0) (at 185 99))
-    (property "Sheet file" "cartucho.kicad_sch" (id 1) (at 185 131))
-    (instances
-      (project "pixel1"
-        (path "/None/24bf2f2a-2fc3-441a-95cb-8c48b259a6bf" (page "7"))
-      )
-    )
-  )
-
-  (sheet_instances
-    (path "/" (page "1"))
-  )
+(kicad_sch
+	(version 20250114)
+	(generator "eeschema")
+	(generator_version "9.0")
+	(uuid "f6aed4fe-1386-4260-884f-08e5e551c003")
+	(paper "A4")
+	(lib_symbols)
+	(text "PIXEL-1 rev A — esquema completo. As folhas ligam-se por etiquetas globais (mesmo nome = mesma rede). Corre o ERC antes de passar à PCB."
+		(exclude_from_sim no)
+		(at 25.4 25.4 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "77cdc3fe-e844-4a9d-a56b-5c88b64e3d49")
+	)
+	(sheet
+		(at 25.4 50.8)
+		(size 63.5 25.4)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(stroke
+			(width 0.1524)
+			(type solid)
+		)
+		(fill
+			(color 0 0 0 0.0)
+		)
+		(uuid "37dc29af-b759-49e2-8aa3-e7edf9f61745")
+		(property "Sheetname" "Alimentacao"
+			(at 25.4 49.8 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left bottom)
+			)
+		)
+		(property "Sheetfile" "alimentacao.kicad_sch"
+			(at 25.4 76.7 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left top)
+			)
+		)
+		(instances
+			(project "pixel1"
+				(path "/f6aed4fe-1386-4260-884f-08e5e551c003"
+					(page "2")
+				)
+			)
+		)
+	)
+	(sheet
+		(at 127.0 50.8)
+		(size 63.5 25.4)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(stroke
+			(width 0.1524)
+			(type solid)
+		)
+		(fill
+			(color 0 0 0 0.0)
+		)
+		(uuid "7d97e793-d4e5-4bae-8ae8-d2f8402d8292")
+		(property "Sheetname" "MCU"
+			(at 127.0 49.8 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left bottom)
+			)
+		)
+		(property "Sheetfile" "mcu.kicad_sch"
+			(at 127.0 76.7 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left top)
+			)
+		)
+		(instances
+			(project "pixel1"
+				(path "/f6aed4fe-1386-4260-884f-08e5e551c003"
+					(page "3")
+				)
+			)
+		)
+	)
+	(sheet
+		(at 228.6 50.8)
+		(size 63.5 25.4)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(stroke
+			(width 0.1524)
+			(type solid)
+		)
+		(fill
+			(color 0 0 0 0.0)
+		)
+		(uuid "5f83cd77-f389-422d-9dc1-225ca89f074b")
+		(property "Sheetname" "Ecra"
+			(at 228.6 49.8 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left bottom)
+			)
+		)
+		(property "Sheetfile" "ecra.kicad_sch"
+			(at 228.6 76.7 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left top)
+			)
+		)
+		(instances
+			(project "pixel1"
+				(path "/f6aed4fe-1386-4260-884f-08e5e551c003"
+					(page "4")
+				)
+			)
+		)
+	)
+	(sheet
+		(at 25.4 114.3)
+		(size 63.5 25.4)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(stroke
+			(width 0.1524)
+			(type solid)
+		)
+		(fill
+			(color 0 0 0 0.0)
+		)
+		(uuid "6433d0df-259f-4fd9-92c7-b2831c253057")
+		(property "Sheetname" "Audio"
+			(at 25.4 113.3 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left bottom)
+			)
+		)
+		(property "Sheetfile" "audio.kicad_sch"
+			(at 25.4 140.2 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left top)
+			)
+		)
+		(instances
+			(project "pixel1"
+				(path "/f6aed4fe-1386-4260-884f-08e5e551c003"
+					(page "5")
+				)
+			)
+		)
+	)
+	(sheet
+		(at 127.0 114.3)
+		(size 63.5 25.4)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(stroke
+			(width 0.1524)
+			(type solid)
+		)
+		(fill
+			(color 0 0 0 0.0)
+		)
+		(uuid "a12fc2f9-f51a-46ca-8ea7-9fdfb0ed2807")
+		(property "Sheetname" "Input"
+			(at 127.0 113.3 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left bottom)
+			)
+		)
+		(property "Sheetfile" "input.kicad_sch"
+			(at 127.0 140.2 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left top)
+			)
+		)
+		(instances
+			(project "pixel1"
+				(path "/f6aed4fe-1386-4260-884f-08e5e551c003"
+					(page "6")
+				)
+			)
+		)
+	)
+	(sheet
+		(at 228.6 114.3)
+		(size 63.5 25.4)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(stroke
+			(width 0.1524)
+			(type solid)
+		)
+		(fill
+			(color 0 0 0 0.0)
+		)
+		(uuid "b8a765b2-46d8-4cca-8908-21879960477e")
+		(property "Sheetname" "Cartucho"
+			(at 228.6 113.3 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left bottom)
+			)
+		)
+		(property "Sheetfile" "cartucho.kicad_sch"
+			(at 228.6 140.2 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left top)
+			)
+		)
+		(instances
+			(project "pixel1"
+				(path "/f6aed4fe-1386-4260-884f-08e5e551c003"
+					(page "7")
+				)
+			)
+		)
+	)
+	(sheet_instances
+		(path "/"
+			(page "1")
+		)
+	)
 )

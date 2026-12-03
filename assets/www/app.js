@@ -5,8 +5,8 @@
 
   /* ---------- Armazenamento seguro ---------- */
   const mem = {};
-  const LS = (function(){ try { return window['local'+'Storage']; } catch(e) { return null; } })();
-  const store = { get(k, d) { try { const v = LS && LS.getItem('cl_'+k); return v == null ? d : JSON.parse(v); } catch(e) { return d; } }, set(k, v) { try { LS && LS.setItem('cl_'+k, JSON.stringify(v)); } catch(e) {} } };
+  const LS = window['local'+'Storage'];
+  const store = { get(k, d) { try { const v = LS.getItem('cl_'+k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } }, set(k, v) { try { LS.setItem('cl_'+k, JSON.stringify(v)); } catch (e) {} } };
   let done = store.get('cl_done', {});
   let quizzes = store.get('cl_quiz', {});
   const saveDone = () => { store.set('cl_done', done); updateProgress(); syncMedals(false); };
@@ -411,7 +411,7 @@
       ['Q1', 'AO3401A', 'SOT‑23', 1, 'Power path (P‑MOS)'],
       ['Q2, Q3', 'AO3400A', 'SOT‑23', 2, 'Retroiluminação e vibração'],
       ['D1', 'SS14', 'SMA', 1, 'Schottky VBUS → VSYS'],
-      ['D2', 'BAT54', 'SOT‑23', 1, 'Roda livre do motor'],
+      ['D2', 'SS14', 'SMA', 1, 'Roda livre do motor'],
       ['Y1', 'Cristal 12 MHz', '3225', 1, 'Relógio do RP2040'],
       ['C×14', '100 nF X7R', '0603', 14, 'Desacoplamento'],
       ['C×6', '10 µF X5R', '0805', 6, 'Reguladores e bulk'],
@@ -581,7 +581,7 @@
   /* ---------- Ficheiros prontos ---------- */
   function pageFiles() {
     const F = window.FILES || {}, web = /^https?:$/.test(location.protocol);
-    const desc = { 'kicad/LEIAME.md': 'Como usar o projeto', 'kicad/pixel1.kicad_pro': 'Projeto e classes de pistas', 'kicad/pixel1.kicad_sch': 'Esquema raiz com 6 folhas', 'kicad/pixel1.kicad_pcb': 'Placa de 4 camadas, 90×56 mm', 'kicad/bom_pixel1.csv': 'Lista de materiais', 'kicad/pinout_pixel1.csv': 'Mapa de pinos', 'firmware/README.md': 'Guia do firmware', 'firmware/CMakeLists.txt': 'Compilação com o Pico SDK', 'firmware/src/chip8.c': 'Núcleo CHIP‑8 (testado no PC)', 'firmware/src/cart.c': 'Validação do cartucho e CRC32 (testado no PC)', 'firmware/src/hal_pico.c': 'Hardware: ecrã, botões, áudio, cartucho (não testado em placa)', 'firmware/src/main.c': 'Arranque e game loop a 60 FPS', 'firmware/tools/make_cart.py': 'Cria o ficheiro de cartucho', 'firmware/tests/test_core.c': 'Testes automáticos no PC' };
+    const desc = { 'kicad/LEIAME.md': 'Como usar o projeto', 'kicad/pixel1.kicad_pro': 'Projeto e classes de pistas', 'kicad/pixel1.kicad_sch': 'Esquema raiz com 6 folhas desenhadas (ERC a zero)', 'kicad/pixel1.kicad_pcb': 'Placa 90×56 mm com pegadas e ligações (por posicionar)', 'kicad/bom_pixel1.csv': 'Lista de materiais', 'kicad/pinout_pixel1.csv': 'Mapa de pinos', 'firmware/README.md': 'Guia do firmware', 'firmware/CMakeLists.txt': 'Compilação com o Pico SDK', 'firmware/src/chip8.c': 'Núcleo CHIP‑8 (testado no PC)', 'firmware/src/cart.c': 'Validação do cartucho e CRC32 (testado no PC)', 'firmware/src/hal_pico.c': 'Hardware: ecrã, botões, áudio, cartucho (não testado em placa)', 'firmware/src/main.c': 'Arranque e game loop a 60 FPS', 'firmware/tools/make_cart.py': 'Cria o ficheiro de cartucho', 'firmware/tests/test_core.c': 'Testes automáticos no PC' };
     const esc = t => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
     const group = (title, pre, zip, note) => {
       const names = Object.keys(F).filter(k => k.startsWith(pre) && !k.endsWith('.ch8')).sort((x, y) => (desc[y] ? 1 : 0) - (desc[x] ? 1 : 0) || x.localeCompare(y));
@@ -591,8 +591,8 @@
     };
     main.innerHTML = `<div class="eyebrow">Projeto final</div><h1 style="margin-top:8px;font-size:var(--text-xl)">Ficheiros prontos</h1>
     <p class="lead" style="margin-top:10px">Um projeto KiCad de partida para a PIXEL‑1 e o firmware base com testes. Usa‑os para treinar o fluxo completo.</p>
-    <div class="callout warn"><b class="t">O que está testado e o que não está</b><p>O núcleo CHIP‑8, o formato de cartucho e o CRC32 foram compilados e testados no PC. A cada alteração, o repositório no GitHub compila o firmware com o Pico SDK 2.1.1 e confirma que os ficheiros KiCad são lidos sem erros. Isso prova que compila, não que funciona: o firmware nunca correu numa placa e os ficheiros nunca foram abertos no KiCad. Trata‑os como esqueletos a ajustar.</p></div>
-    ${group('Projeto KiCad', 'kicad/', 'pixel1-kicad.zip', 'Esquema hierárquico, placa de 4 camadas, regras de pistas, lista de materiais e pinout.')}
+    <div class="callout warn"><b class="t">O que está testado e o que não está</b><p>O núcleo CHIP‑8, o formato de cartucho e o CRC32 foram compilados e testados no PC. A cada alteração, o repositório no GitHub compila o firmware com o Pico SDK 2.1.1 e confirma que os ficheiros KiCad são lidos sem erros. Isso prova que compila, não que funciona: o firmware nunca correu numa placa. O esquema passou no ERC do KiCad 9 (linha de comandos, 0 violações), mas nunca foi aberto na interface gráfica e a PCB não está posicionada nem encaminhada. Trata‑os como ponto de partida a rever.</p></div>
+    ${group('Projeto KiCad', 'kicad/', 'pixel1-kicad.zip', 'Esquema completo em 6 folhas (ERC a zero no KiCad 9), pegadas com redes na placa, regras de pistas, lista de materiais e pinout. A PCB ainda não está posicionada nem encaminhada.')}
     ${group('Firmware base', 'firmware/', 'pixel1-firmware.zip', 'Emulador CHIP‑8, formato de cartucho PXL1, ferramentas e testes. Segue o módulo <a href="#/m/emulador">Firmware de emulador</a>.')}
     ${footer}`;
   }
@@ -649,17 +649,24 @@
       ['PAM8302A', 'Amplificador classe D mono, 2,5 W a 10 % THD em 4 Ω com 5 V; alimentação de 2 a 5,5 V; SO‑8 (sufixo AD)', 'Diodes Inc.', 'https://www.diodes.com/assets/Datasheets/PAM8302A.pdf'],
       ['W25Q128JV', '128 Mbit (16 MB), SPI até 133 MHz, SOIC‑8 de 208 mil (W25Q128JVSIQ)', 'Winbond', 'https://www.winbond.com/resource-files/w25q128jv%20revf%2003272018%20plus.pdf'],
       ['FM25V02A', 'F‑RAM de 256 Kbit (32K × 8), SPI até 40 MHz, 2,0 a 3,6 V, SOIC‑8', 'Infineon (Cypress)', 'https://www.mouser.com/datasheet/3/70/1/infineon_fm25v02a_256_kbit_32k_8_serial_spi_f_ram_datasheet_en.pdf'],
-      ['ST7789V / V2 / V3', 'Ciclo de relógio de escrita SPI: 66 ns no ST7789V (cerca de 15 MHz) e 16 ns no V2 e V3 (62,5 MHz)', 'Sitronix', 'https://www.elecrow.com/download/Driver_IC_Datasheet_ST7789V_SPEC_V1.2.pdf']
+      ['ST7789V / V2 / V3', 'Ciclo de relógio de escrita SPI: 66 ns no ST7789V (cerca de 15 MHz) e 16 ns no V2 e V3 (62,5 MHz)', 'Sitronix', 'https://www.elecrow.com/download/Driver_IC_Datasheet_ST7789V_SPEC_V1.2.pdf'],
+      ['SS14', 'Schottky de 40 V e 1 A, encapsulamento SMA (DO‑214AC), queda máxima de cerca de 0,5 V a 1 A (varia com o fabricante, 0,5 a 0,75 V)', 'onsemi (distribuidor Farnell)', 'https://uk.farnell.com/onsemi/ss14/diode-schottky-1a-40v-smd/dp/1467537'],
+      ['USBLC6‑2SC6', 'Proteção ESD de 2 linhas de dados e do VBUS, cerca de 2,5 pF por linha, SOT‑23‑6L, indicada para USB 2.0 de alta velocidade', 'STMicroelectronics', 'https://www.st.com/resource/en/datasheet/usblc6-2.pdf'],
+      ['AO3401A', 'MOSFET de canal P de 30 V, VGS máximo ±12 V, limiar de −0,5 a −1,3 V, 4 A, SOT‑23', 'Alpha & Omega', 'https://www.aosmd.com/res/datasheets/AO3401A.pdf'],
+      ['AO3400A', 'MOSFET de canal N de 30 V, VGS máximo ±12 V, limiar de 0,65 a 1,45 V, 5,7 A, SOT‑23', 'Alpha & Omega', 'https://www.aosmd.com/res/datasheets/AO3400A.pdf'],
+      ['Cristal de 12 MHz (RP2040)', 'Cristal ABM8‑272‑T3 de 12 MHz com CL = 10 pF e ESR máx. de 50 Ω: dois condensadores de 15 pF e uma resistência de 1 kΩ em série', 'Raspberry Pi', 'https://pip-assets.raspberrypi.com/categories/814-rp2040/documents/RP-008279-DS-2-hardware-design-with-rp2040.pdf'],
+      ['STM32F4 — DFU e BOOT0', 'Com BOOT0 = 1 e BOOT1 = 0 arranca a memória de sistema; o DFU usa o USB OTG FS nos pinos PA11 e PA12 no F405/F407', 'STMicroelectronics (AN4488)', 'https://www.st.com/resource/en/application_note/DM00115714.pdf'],
+      ['STM32F405 — FSMC', 'FSMC completa só em LQFP144, LQFP176 e UFBGA176; em LQFP100 e WLCSP90 só o banco 1 (NE1, NOR/PSRAM multiplexada) ou o banco 2 (NAND)', 'STMicroelectronics', 'https://www.st.com/resource/en/datasheet/DM00037051.pdf']
     ];
-    const no = ['USBLC6‑2SC6 (proteção ESD do USB)', 'AO3400A e AO3401A (MOSFETs)', 'Díodos SS14 e BAT54', 'Cristal de 12 MHz e condensadores de carga', 'Arranque DFU do STM32 através de BOOT0', 'Disponibilidade da FSMC em cada encapsulamento do STM32F405', 'Referências de encapsulamento e pinos dos conectores e do ecrã'];
+    const no = ['Díodo BAT54 (já não é usado no esquema; o projeto usa SS14)', 'Pinos e dimensões dos módulos de ecrã e dos conectores: variam de módulo para módulo, confirma na folha do que comprares', 'Referências exatas de fabricante dos condensadores, resistências e conectores (a lista de materiais indica só valor e encapsulamento)'];
     main.innerHTML = `<div class="eyebrow">Projeto final</div><h1 style="margin-top:8px;font-size:var(--text-xl)">Fontes e verificação</h1>
-    <p class="lead" style="margin-top:10px">Cada valor abaixo foi conferido numa ficha técnica do fabricante durante a revisão do curso. Os restantes continuam por verificar e estão listados no fim.</p>
+    <p class="lead" style="margin-top:10px">Cada valor abaixo foi conferido numa ficha técnica ou nota de aplicação do fabricante durante a revisão do curso. O que continua por verificar está listado no fim.</p>
     <div class="tbl-wrap"><table><tr><th>Componente</th><th>O que foi conferido</th><th>Fonte</th></tr>
     ${ok.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td><td><a href="${r[3]}" target="_blank" rel="noopener">${r[2]}</a></td></tr>`).join('')}</table></div>
     <h2>Correções desta revisão</h2>
-    <ul><li>O ecrã ST7789: a velocidade de 62,5 MHz só vale para o V2 e o V3. O ST7789V original pede ciclos de 66 ns, cerca de 15 MHz. A calculadora e os módulos foram atualizados.</li></ul>
+    <ul><li>O ecrã ST7789: a velocidade de 62,5 MHz só vale para o V2 e o V3. O ST7789V original pede ciclos de 66 ns, cerca de 15 MHz. A calculadora e os módulos foram atualizados.</li><li>Díodo Schottky: a queda de "cerca de 0,3 V" só vale com correntes baixas. A 1 A as fichas indicam até 0,5 V ou mais, conforme o fabricante.</li><li>FSMC do STM32F405: não está completa em todos os encapsulamentos, só nos de 144 pinos ou mais.</li></ul>
     <h2>Ainda por verificar</h2>
-    <div class="callout"><b class="t">Confirma antes de comprar</b><p>Estes pontos foram escritos de memória e não foram comparados com a ficha técnica nesta revisão:</p></div>
+    <div class="callout"><b class="t">Confirma antes de comprar</b><p>Estes pontos não foram comparados com uma ficha técnica nesta revisão:</p></div>
     <ul>${no.map(x => `<li>${x}</li>`).join('')}</ul>
     <p>Os preços nunca são fornecidos pelo curso: consulta sempre o fornecedor.</p>
     <p><a class="btn" href="#/variantes">Variantes do projeto</a> <a class="btn" href="#/projeto">Projeto final</a></p>

@@ -1,33 +1,41 @@
-Grupo,Ref,Componente,Encapsulamento,Qtd,Funcao
-Placa,U1,RP2040,QFN-56,1,Microcontrolador
-Placa,U2,W25Q128JVSIQ,SOIC-8,1,Flash do firmware (16 MB)
-Placa,U3,AP2112K-3.3,SOT-23-5,1,"LDO 3,3 V 600 mA"
-Placa,U4,MCP73831T-2ACI,SOT-23-5,1,Carregador LiPo (R_PROG 2 kΩ → 500 mA)
-Placa,U5,PAM8302AAD,SOIC-8,1,Amplificador de áudio
-Placa,U6,USBLC6-2SC6,SOT-23-6,1,Proteção ESD USB
-Placa,Q1,AO3401A,SOT-23,1,Power path (P‑MOS)
-Placa,"Q2, Q3",AO3400A,SOT-23,2,Retroiluminação e vibração
-Placa,D1,SS14,SMA,1,Schottky VBUS → VSYS
-Placa,D2,BAT54,SOT-23,1,Roda livre do motor
-Placa,Y1,Cristal 12 MHz,3225,1,Relógio do RP2040
-Placa,C×14,100 nF X7R,0603,14,Desacoplamento
-Placa,C×6,10 µF X5R,0805,6,Reguladores e bulk
-Placa,C×2,15 pF C0G,0603,2,Carga do cristal (ajustar ao CL)
-Placa,R,27 Ω,0603,2,Série USB D+/D−
-Placa,R,"5,1 kΩ",0603,2,CC1/CC2 USB‑C
-Placa,R,1 kΩ / 10 kΩ / 100 kΩ,0603,10,"Diversos, pull‑ups, divisor da bateria"
-Placa,R,2 kΩ,0603,1,R_PROG do carregador
-Placa,J1,USB-C 16 pinos,SMD,1,Carregar e programar
-Placa,J2,JST-PH 2 pinos,THT/SMD,1,Bateria
-Placa,J3,Conector de borda 2×5 (ou 1×10),THT,1,Slot do cartucho
-Placa,J4,FPC/pinos do ecrã,—,1,"Ecrã ST7789 320×240 2,4"""
-Placa,SW1–8,Tact 4×4 ou pads + membrana,SMD,8,"Cruz, A, B, Start, Select"
-Placa,"SW9, SW10",Tact 3×4,SMD,2,RESET e BOOTSEL
-Placa,SW11,Interruptor deslizante,SMD,1,ON/OFF
-Placa,LS1,Altifalante 8 Ω 1 W 20 mm,—,1,Som
-Placa,M1,Motor ERM 10 mm,—,1,Vibração (opcional)
-Placa,BT1,LiPo 1S 1200 mAh com PCM,—,1,Bateria
-Cartucho,U1,W25Q128JVSIQ,SOIC-8,1,ROM do jogo (16 MB)
-Cartucho,U2,FM25V02A,SOIC-8,1,Saves (FRAM 32 KB)
-Cartucho,"C1, C2",100 nF,0603,2,Desacoplamento
-Cartucho,"R1, R2",10 kΩ,0603,2,Pull‑up dos CS
+Refs,Valor,Pegada KiCad,Qtd
+C1 C2 C3 C4 C20 C25,10 µF,Capacitor_SMD:C_0805_2012Metric,6
+C5 C8 C9 C10 C11 C12 C13 C14 C17 C18 C19 C21 C26 C27,100 nF,Capacitor_SMD:C_0805_2012Metric,14
+C6 C7,15 pF,Capacitor_SMD:C_0603_1608Metric,2
+C15 C16 C23 C24,1 µF,Capacitor_SMD:C_0603_1608Metric,4
+C22,10 nF,Capacitor_SMD:C_0805_2012Metric,1
+D1 D2,SS14,Diode_SMD:D_SMA,2
+D3,LED estado,LED_SMD:LED_0603_1608Metric,1
+J1,USB-C,Connector_USB:USB_C_Receptacle_HRO_TYPE-C-31-M-12,1
+J2,Bateria LiPo,Connector_JST:JST_PH_S2B-PH-SM4-TB_1x02-1MP_P2.00mm_Horizontal,1
+J3,Slot do cartucho,Connector_PinHeader_2.54mm:PinHeader_1x10_P2.54mm_Vertical,1
+J4,Ecrã ST7789,Connector_PinHeader_2.54mm:PinHeader_1x08_P2.54mm_Vertical,1
+J5,SWD + UART,Connector_PinHeader_2.54mm:PinHeader_1x05_P2.54mm_Vertical,1
+LS1,8 Ω 1 W,Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical,1
+M1,ERM 10 mm,Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical,1
+Q1,AO3401A,Package_TO_SOT_SMD:SOT-23,1
+Q2 Q3,AO3400A,Package_TO_SOT_SMD:SOT-23,2
+R1 R2,"5,1 kΩ",Resistor_SMD:R_0603_1608Metric,2
+R3 R6 R7 R13 R15 R16,100 kΩ,Resistor_SMD:R_0603_1608Metric,6
+R4,2 kΩ,Resistor_SMD:R_0603_1608Metric,1
+R5 R12 R18,10 kΩ,Resistor_SMD:R_0603_1608Metric,3
+R8 R9,27 Ω,Resistor_SMD:R_0603_1608Metric,2
+R10 R11 R14 R17,1 kΩ,Resistor_SMD:R_0603_1608Metric,4
+SW1,UP,Button_Switch_SMD:SW_Push_1P1T_NO_CK_KMR2,1
+SW2,DOWN,Button_Switch_SMD:SW_Push_1P1T_NO_CK_KMR2,1
+SW3,LEFT,Button_Switch_SMD:SW_Push_1P1T_NO_CK_KMR2,1
+SW4,RIGHT,Button_Switch_SMD:SW_Push_1P1T_NO_CK_KMR2,1
+SW5,A,Button_Switch_SMD:SW_Push_1P1T_NO_CK_KMR2,1
+SW6,B,Button_Switch_SMD:SW_Push_1P1T_NO_CK_KMR2,1
+SW7,START,Button_Switch_SMD:SW_Push_1P1T_NO_CK_KMR2,1
+SW8,SELECT,Button_Switch_SMD:SW_Push_1P1T_NO_CK_KMR2,1
+SW9,RESET,Button_Switch_SMD:SW_Push_1P1T_NO_CK_KMR2,1
+SW10,BOOTSEL,Button_Switch_SMD:SW_Push_1P1T_NO_CK_KMR2,1
+SW11,ON/OFF,Button_Switch_SMD:SW_SPDT_PCM12,1
+U1,RP2040,Package_DFN_QFN:QFN-56-1EP_7x7mm_P0.4mm_EP3.2x3.2mm,1
+U2,W25Q128JVSIQ,Package_SO:SOIC-8_5.3x5.3mm_P1.27mm,1
+U3,AP2112K-3.3,Package_TO_SOT_SMD:SOT-23-5,1
+U4,MCP73831T-2ACI,Package_TO_SOT_SMD:SOT-23-5,1
+U5,PAM8302AAD,Package_SO:SOIC-8_3.9x4.9mm_P1.27mm,1
+U6,USBLC6-2SC6,Package_TO_SOT_SMD:SOT-23-6,1
+Y1,12 MHz,Crystal:Crystal_SMD_3225-4Pin_3.2x2.5mm,1

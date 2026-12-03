@@ -180,7 +180,7 @@ M({
 <h2>Díodos</h2>
 <p>Deixam passar corrente num só sentido (ânodo → cátodo, a risca marca o cátodo).</p>
 <ul>
-<li><b>Schottky</b> (ex.: SS14, BAT54): queda baixa (~0,3 V). Proteção contra inversão de polaridade e "OR" entre USB e bateria.</li>
+<li><b>Schottky</b> (ex.: SS14): queda baixa (~0,3 V com pouca corrente, até 0,5 V a 1 A). Proteção contra inversão de polaridade e "OR" entre USB e bateria.</li>
 <li><b>Zener</b>: mantém uma tensão fixa em inversa. Limitação simples.</li>
 <li><b>TVS / ESD</b> (ex.: USBLC6‑2): absorvem descargas eletrostáticas. Obrigatórios nas linhas USB e em contactos expostos como o conector do cartucho.</li>
 <li><b>LED</b>: díodo que emite luz. Precisa sempre de resistência limitadora.</li>

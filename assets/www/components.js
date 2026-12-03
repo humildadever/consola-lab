@@ -10,7 +10,7 @@ window.COMPONENTS = [
   { n: 'Fusível rearmável (PTC)', cat: 'Passivos', pkg: '0805 / 1206', v: '0,2 – 2 A', d: 'Abre em sobrecorrente e volta a fechar quando arrefece.', use: 'Proteção do VBUS e da alimentação do cartucho.', ico: 'res' },
   // Semicondutores
   { n: 'LED', cat: 'Semicondutores', pkg: '0603 / 0805 / 3 mm', v: 'Vf 1,8–3,2 V', d: 'Díodo emissor de luz. Precisa sempre de resistência série.', use: 'Indicadores de alimentação, carga e cartucho.', ico: 'led' },
-  { n: 'Díodo Schottky SS14 / BAT54', cat: 'Semicondutores', pkg: 'SMA / SOT‑23', v: 'Vf ~0,3–0,5 V', d: 'Queda de tensão baixa, rápido.', use: 'Power path (VBUS → VSYS), proteção contra inversão.', ico: 'diode' },
+  { n: 'Díodo Schottky SS14', cat: 'Semicondutores', pkg: 'SMA', v: 'Vf até 0,5 V a 1 A', d: 'Queda de tensão baixa, rápido.', use: 'Power path (VBUS → VSYS), proteção contra inversão.', ico: 'diode' },
   { n: 'USBLC6‑2SC6', cat: 'Semicondutores', pkg: 'SOT‑23‑6', v: '5 V, ±8 kV contacto', d: 'Proteção ESD de baixa capacidade para linhas de dados.', use: 'D+/D− do USB, linhas do cartucho e comandos.', ico: 'ic6' },
   { n: 'MOSFET N AO3400', cat: 'Semicondutores', pkg: 'SOT‑23', v: '30 V, 5,7 A, Vgs(th) ≤ 1,45 V', d: 'Interruptor low‑side controlado por GPIO de 3,3 V.', use: 'Retroiluminação do ecrã, motor de vibração.', ico: 'fet' },
   { n: 'MOSFET P AO3401', cat: 'Semicondutores', pkg: 'SOT‑23', v: '−30 V, −4 A', d: 'Interruptor high‑side; conduz quando a gate está abaixo da source.', use: 'Power path, interruptor de alimentação suave.', ico: 'fet' },
