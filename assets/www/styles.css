@@ -427,3 +427,8 @@ figure.diagram svg{min-width:540px;max-width:none;width:100%}
 .shop-top input[type=number]{width:70px;min-height:40px;border-radius:8px;border:1px solid var(--line2);background:var(--surface);color:var(--text);font:inherit;padding:0 8px}
 .mat-chk{white-space:nowrap}.mat-pack h2 .mat-chk{font-size:inherit;font-weight:inherit;font-family:inherit;white-space:normal;gap:10px}
 .mat-pack h2 input{width:22px;height:22px;flex:none}
+.mat-sum{position:sticky;top:64px;z-index:6;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;background:var(--surface);border:1px solid var(--copper);border-radius:12px;padding:10px 14px;margin:10px 0;box-shadow:0 4px 14px rgba(0,0,0,.08)}
+.mat-sum .shop-total{display:grid}.mat-sum .shop-total b{font-size:1.4rem}.mat-sum .shop-total span{font-size:var(--text-xs);color:var(--muted)}
+.mat-ref{flex-basis:100%;font-size:var(--text-xs);color:var(--muted)}
+.mat-pick{font-weight:600}
+.mat-hint{font-size:var(--text-xs);color:var(--faint);margin:0 0 4px}

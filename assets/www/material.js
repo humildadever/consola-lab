@@ -125,6 +125,23 @@
   }
   const generic = r => r[2] === '—' || /^(LS|M\d|BT|J3|J4|SW)/.test(r[0]);
 
+  /* preços de referência pesquisados em 2026-12-03 (1 unidade, moeda da loja; indicativos, mudam sem aviso) */
+  const REF = {
+    b0: [67.5, 'EUR', 'Pine64 EU (Pinecil V2)', 'https://pine64eu.com/product/pinecil-smart-mini-portable-soldering-iron/'],
+    e0: [13.99, 'EUR', 'AZ-Delivery', 'https://www.az-delivery.de/en/products/saleae-logic-analyzer'],
+    e4: [12.2, 'EUR', 'BerryBase', 'https://www.berrybase.at/en/raspberry-pi-debug-probe'],
+    p0: [4.1, 'EUR', 'BerryBase', 'https://www.berrybase.de/en/raspberry-pi/raspberry-pi-microcontroller/boards/'],
+    p1: [9.99, 'USD', 'Amazon.com (módulo 2,4" ST7789)', 'https://www.amazon.com/Touch-Display-Arduino-ESP32-ESP8266/dp/B0H4PF71KM'],
+    p3: [3.95, 'USD', 'Adafruit (PAM8302)', 'https://www.adafruit.com/product/2130'],
+    x0: [1.0969, 'USD', 'LCSC (RP2040)', 'https://www.lcsc.com/product-image/C2040.html'],
+    x1: [2.2761, 'USD', 'LCSC (W25Q128JVSIQ)', 'https://www.lcsc.com/es/category/1288.html'],
+    x2: [0.1685, 'USD', 'LCSC (mín. 5 un.)', 'https://www.lcsc.com/product-detail/_Diodes-Incorporated-_C51118.html'],
+    x3: [0.7791, 'USD', 'LCSC', 'https://www.lcsc.com/category/1616.html'],
+    x7: [0.0801, 'USD', 'LCSC (mín. 5 un.)', 'https://www.lcsc.com/product-image/C20917.html'],
+    x8: [0.1218, 'USD', 'LCSC (mín. 5 un.)', 'https://www.lcsc.com/product-detail/C83852.html'],
+    x9: [0.1218, 'USD', 'LCSC (mín. 5 un.)', 'https://www.lcsc.com/product-detail/C83852.html'],
+    c0: [2.2761, 'USD', 'LCSC (W25Q128JVSIQ)', 'https://www.lcsc.com/es/category/1288.html']
+  };
   /* itens: {id, pack, ico, name, note, qty, q, part(bool), mpn, ref, pkg} */
   const items = [];
   bench.forEach((x, i) => items.push({ id: 'b' + i, pack: 'bench', ico: x[0], name: x[1], note: x[2], n: 1, q: x[3], part: false }));
@@ -141,8 +158,7 @@
     ['cart', 'Cartuchos', 'Flash e FRAM de cada cartucho, a multiplicar pelo número de cartuchos.', 1, 2],
     ['bench2', 'Bancada avançada (opcional)', 'Só quando passares à placa SMD e ao depurar a sério.', 0, 0]
   ];
-  const st = { on: {}, have: {}, price: {}, boards: 1, carts: 2, cstore: 'lcsc', ostore: 'ali' };
-  PACKS.forEach(p => st.on[p[0]] = !!p[3]);
+  const st = { sel: {}, have: {}, price: {}, rate: '', boards: 1, carts: 2, cstore: 'lcsc', ostore: 'ali' };
 
   const STORES = {
     lcsc: ['LCSC', q => 'https://www.lcsc.com/search?q=' + q],
@@ -154,8 +170,13 @@
   const eur = n => n.toLocaleString('pt-PT', { style: 'currency', currency: 'EUR' });
   const mult = it => it.pack === 'pixel' ? st.boards : it.pack === 'cart' ? st.carts : 1;
   const qty = it => it.n * mult(it);
-  const active = () => items.filter(it => st.on[it.pack]);
-  const todo = () => active().filter(it => !st.have[it.id]);
+  const todo = () => items.filter(it => st.sel[it.id] && !st.have[it.id]);
+  /* preço unitário: o que escreveste (em €) ou a referência pesquisada */
+  function unit(it) {
+    const t = st.price[it.id];
+    if (t !== undefined && t !== '' && !isNaN(parseFloat(t))) return { v: parseFloat(t), cur: 'EUR', own: true };
+    const r = REF[it.id]; return r ? { v: r[0], cur: r[1], own: false } : null;
+  }
 
   function rowHTML(it) {
     const store = it.part ? st.cstore : st.ostore;
@@ -164,23 +185,25 @@
       .map(k => `<a href="${STORES[k][1](q)}" target="_blank" rel="noopener">${STORES[k][0]}</a>`).join(' · ');
     return `<div class="shop-row mat-row" data-row="${it.id}"><div class="mat-ico">${icon(it.ico)}</div><div class="mat-info"><b>${esc(it.name)}</b><span class="mat-note">${esc(it.note)}</span><span class="mono mat-q" data-q="${it.id}"></span></div>
       <div class="mat-act"><a class="btn primary" href="${STORES[store][1](q)}" target="_blank" rel="noopener">Procurar em ${STORES[store][0]}</a><span class="mat-oth">${others}</span>
+      <label class="mat-chk mat-pick"><input type="checkbox" data-sel="${it.id}"${st.sel[it.id] ? ' checked' : ''}> Selecionar</label>
       <label class="mat-chk"><input type="checkbox" data-have="${it.id}"${st.have[it.id] ? ' checked' : ''}> Já tenho</label>
-      <label class="mat-chk">€/un. <input type="number" min="0" step="0.01" inputmode="decimal" data-price="${it.id}" value="${st.price[it.id] ?? ''}" placeholder="opcional"></label></div></div>`;
+      <label class="mat-chk">€/un. <input type="number" min="0" step="0.01" inputmode="decimal" data-price="${it.id}" value="${st.price[it.id] ?? ''}" placeholder="${REF[it.id] ? 'ref.' : 'opcional'}"></label>
+      <span class="mat-ref">${REF[it.id] ? `Ref.: ${REF[it.id][0].toLocaleString('pt-PT', { maximumFractionDigits: 4 })} ${REF[it.id][1] === 'EUR' ? '€' : 'US$'} · <a href="${REF[it.id][3]}" target="_blank" rel="noopener">${esc(REF[it.id][2])}</a>` : 'Sem preço de referência: escreve o teu'}</span></div></div>`;
   }
 
   function page() {
     const sel = (id, cur, keys) => `<select data-sel="${id}">${keys.map(k => `<option value="${k}"${k === cur ? ' selected' : ''}>${STORES[k][0]}</option>`).join('')}</select>`;
     return `<div class="eyebrow">Capítulo 0 · antes de começar</div><h1>Material e compras</h1>
     <p class="lead">Tudo o que precisas para seguir o curso e construir a PIXEL‑1, por fases, com imagem de cada item e ligações diretas de pesquisa nas lojas.</p>
-    <div class="callout warn"><b>O que esta página faz e não faz.</b> Não compra por ti: isso exige a tua conta, morada e pagamento. Prepara a lista, abre a pesquisa certa em cada loja e gera um ficheiro CSV que podes carregar nas ferramentas de lista de materiais (BOM) das lojas. Não há preços inventados: se quiseres um total, escreve tu o preço por unidade. As imagens são ilustrações genéricas, não fotografias do produto exato. Confirma sempre o encapsulamento e as características antes de pagar.</div>
+    <div class="callout warn"><b>O que esta página faz e não faz.</b> Não compra por ti: isso exige a tua conta, morada e pagamento. Prepara a lista, abre a pesquisa certa em cada loja e gera um ficheiro CSV que podes carregar nas ferramentas de lista de materiais (BOM) das lojas. Os preços de referência foram pesquisados a 3 de dezembro de 2026, para 1 unidade, na moeda da loja indicada em cada linha. São indicativos, mudam e não incluem portes nem IVA em todos os casos. Podes escrever o teu preço (em euros), que prevalece. Itens sem referência ficam fora do total até escreveres um preço. As imagens são ilustrações genéricas, não fotografias do produto exato. Confirma sempre o encapsulamento e as características antes de pagar.</div>
     <h2>Como comprar, em 4 passos</h2>
-    <ol><li>Escolhe abaixo os packs de que precisas e as lojas preferidas.</li><li>Marca "Já tenho" no que já tens.</li><li>Para componentes, carrega o CSV na ferramenta BOM de <a href="https://www.lcsc.com/bom" target="_blank" rel="noopener">LCSC</a> (aceita .csv e .xlsx, até 800 linhas, exige a coluna da quantidade), <a href="https://www.mouser.com/en/bomtool/" target="_blank" rel="noopener">Mouser</a> ou <a href="https://www.digikey.com/en/resources/bom-manager" target="_blank" rel="noopener">DigiKey</a>.</li><li>Rever cada correspondência (valor, encapsulamento, stock) e só então pagar. Ferramentas e módulos compram‑se pelo botão de cada linha.</li></ol>
+    <ol><li>Escolhe abaixo os packs de que precisas e as lojas preferidas.</li><li>Seleciona cada item que queres comprar (ou o pack inteiro): o total em cima soma ao selecionar. Marca "Já tenho" no que já tens.</li><li>Para componentes, carrega o CSV na ferramenta BOM de <a href="https://www.lcsc.com/bom" target="_blank" rel="noopener">LCSC</a> (aceita .csv e .xlsx, até 800 linhas, exige a coluna da quantidade), <a href="https://www.mouser.com/en/bomtool/" target="_blank" rel="noopener">Mouser</a> ou <a href="https://www.digikey.com/en/resources/bom-manager" target="_blank" rel="noopener">DigiKey</a>.</li><li>Rever cada correspondência (valor, encapsulamento, stock) e só então pagar. Ferramentas e módulos compram‑se pelo botão de cada linha.</li></ol>
     <div class="shop-top"><label>Nº de consolas <input type="number" min="1" max="50" value="${st.boards}" data-n="boards"></label><label>Nº de cartuchos <input type="number" min="1" max="50" value="${st.carts}" data-n="carts"></label>
     <label>Loja de componentes ${sel('cstore', st.cstore, ['lcsc', 'mouser', 'digikey'])}</label><label>Loja de ferramentas e módulos ${sel('ostore', st.ostore, ['ali', 'amazon'])}</label></div>
-    <div class="shop-top mat-sum"><div class="shop-total" data-sum></div></div>
-    <div class="shop-top"><button class="btn primary" type="button" data-act="csv">Descarregar CSV (componentes por comprar)</button><button class="btn" type="button" data-act="copycsv">Copiar CSV</button><button class="btn" type="button" data-act="copyall">Copiar lista completa em texto</button></div>
+    <div class="mat-sum"><div class="shop-total" data-sum></div><label class="mat-chk">€ por 1 US$ <input type="number" min="0" step="0.01" inputmode="decimal" data-rate value="${st.rate}" placeholder="ex.: tua taxa"></label></div>
+    <div class="shop-top"><button class="btn primary" type="button" data-act="csv">Descarregar CSV (componentes selecionados)</button><button class="btn" type="button" data-act="copycsv">Copiar CSV</button><button class="btn" type="button" data-act="copyall">Copiar lista completa em texto</button></div>
     <textarea class="mat-out" data-out readonly rows="6" hidden aria-label="Lista gerada"></textarea>
-    ${PACKS.map(p => `<section class="mat-pack"><h2><label class="mat-chk"><input type="checkbox" data-pack="${p[0]}"${st.on[p[0]] ? ' checked' : ''}> ${p[1]}</label></h2><p class="muted">${p[2]}</p><div class="shop-list" data-list="${p[0]}">${items.filter(i => i.pack === p[0]).map(rowHTML).join('')}</div></section>`).join('')}
+    ${PACKS.map(p => `<section class="mat-pack"><h2><label class="mat-chk"><input type="checkbox" data-pack="${p[0]}"> ${p[1]}</label></h2><p class="mat-hint">Marca o título para selecionar o pack inteiro.</p><p class="muted">${p[2]}</p><div class="shop-list" data-list="${p[0]}">${items.filter(i => i.pack === p[0]).map(rowHTML).join('')}</div></section>`).join('')}
     <p class="muted">Origem das listas: módulo "Bancada e ferramentas" e lista de materiais do Projeto final. Os números de peça (MPN) só vão para o CSV quando já estão verificados na lista do projeto; os restantes seguem como descrição e têm de ser confirmados na loja.</p>`;
   }
 
@@ -189,7 +212,7 @@
     return ['Mfr.#,Description,Quantity,Reference,Package'].concat(list.map(it => [e(it.mpn), e(it.q), qty(it), e(it.ref || ''), e(it.pkg || '')].join(','))).join('\n');
   }
   function plainText() {
-    return PACKS.filter(p => st.on[p[0]]).map(p => p[1] + '\n' + todo().filter(i => i.pack === p[0]).map(i => `- ${qty(i)}× ${i.name} (${i.q})`).join('\n')).join('\n\n');
+    return PACKS.map(p => [p, todo().filter(i => i.pack === p[0])]).filter(x => x[1].length).map(([p, l]) => p[1] + '\n' + l.map(i => `- ${qty(i)}× ${i.name} (${i.q})`).join('\n')).join('\n\n') || 'Nada selecionado.';
   }
 
   function mount(root) {
@@ -200,27 +223,32 @@
       items.forEach(it => {
         const row = box.querySelector(`[data-row="${it.id}"]`); if (!row) return;
         row.style.opacity = st.have[it.id] ? '.55' : '';
+        row.style.borderColor = st.sel[it.id] && !st.have[it.id] ? 'var(--copper)' : '';
         row.querySelector('[data-q]').textContent = '×' + qty(it);
       });
-      box.querySelectorAll('[data-list]').forEach(l => { l.style.display = st.on[l.dataset.list] ? '' : 'none'; });
-      let t = 0, miss = 0; const td = todo();
-      td.forEach(it => { const p = parseFloat(st.price[it.id]); if (isNaN(p)) miss++; else t += p * qty(it); });
-      box.querySelector('[data-sum]').innerHTML = `<b>${eur(t)}</b><span>${td.length} linhas por comprar${miss ? ` · ${miss} sem preço (preenche tu)` : ''}</span>`;
+      PACKS.forEach(p => { const c = box.querySelector(`[data-pack="${p[0]}"]`); const l = items.filter(i => i.pack === p[0]); if (c) c.checked = l.every(i => st.sel[i.id]); });
+      let eurT = 0, usdT = 0, miss = 0; const td = todo();
+      td.forEach(it => { const u = unit(it); if (!u) { miss++; return; } const v = u.v * qty(it); if (u.cur === 'EUR') eurT += v; else usdT += v; });
+      const rate = parseFloat(st.rate); let big, extra = '';
+      if (usdT && rate > 0) big = eur(eurT + usdT * rate); else { big = eur(eurT); if (usdT) extra = ` + ${usdT.toLocaleString('pt-PT', { style: 'currency', currency: 'USD' })} (indica a taxa para converter)`; }
+      box.querySelector('[data-sum]').innerHTML = `<b>${big}</b><span>${td.length} selecionados${extra}${miss ? ` · ${miss} sem preço` : ''}</span>`;
     }
     function rerender() { const y = window.scrollY; box.innerHTML = page(); bind(); refresh(); window.scrollTo(0, y); }
     function show(txt) { out.hidden = false; out.value = txt; out.focus(); out.select(); }
     async function copy(txt) { try { await navigator.clipboard.writeText(txt); out.hidden = true; return true; } catch (e) { show(txt); return false; } }
     function bind() {
       const o = box.querySelector('[data-out]');
-      box.querySelectorAll('[data-pack]').forEach(c => c.addEventListener('change', () => { st.on[c.dataset.pack] = c.checked; refresh(); }));
-      box.querySelectorAll('[data-have]').forEach(c => c.addEventListener('change', () => { st.have[c.dataset.have] = c.checked; refresh(); }));
+      box.querySelectorAll('[data-pack]').forEach(c => c.addEventListener('change', () => { items.filter(i => i.pack === c.dataset.pack).forEach(i => { st.sel[i.id] = c.checked; if (c.checked) st.have[i.id] = false; }); rerender(); }));
+      box.querySelectorAll('[data-sel]').forEach(c => c.addEventListener('change', () => { st.sel[c.dataset.sel] = c.checked; if (c.checked) { st.have[c.dataset.sel] = false; const h = box.querySelector(`[data-have="${c.dataset.sel}"]`); if (h) h.checked = false; } refresh(); }));
+      box.querySelectorAll('[data-rate]').forEach(c => c.addEventListener('input', () => { st.rate = c.value; refresh(); }));
+      box.querySelectorAll('[data-have]').forEach(c => c.addEventListener('change', () => { st.have[c.dataset.have] = c.checked; if (c.checked) { st.sel[c.dataset.have] = false; const h = box.querySelector(`[data-sel="${c.dataset.have}"]`); if (h) h.checked = false; } refresh(); }));
       box.querySelectorAll('[data-price]').forEach(c => c.addEventListener('input', () => { st.price[c.dataset.price] = c.value; refresh(); }));
       box.querySelectorAll('[data-n]').forEach(c => c.addEventListener('input', () => { st[c.dataset.n] = Math.max(1, Math.min(50, parseInt(c.value) || 1)); refresh(); }));
       box.querySelectorAll('[data-sel]').forEach(c => c.addEventListener('change', () => { st[c.dataset.sel] = c.value; rerender(); }));
       box.querySelectorAll('[data-act]').forEach(b => b.addEventListener('click', async () => {
         const parts = todo().filter(i => i.part);
         const a = b.dataset.act, old = b.textContent;
-        if (!parts.length && a !== 'copyall') { b.textContent = 'Nada por comprar nos componentes'; setTimeout(() => b.textContent = old, 1800); return; }
+        if (!parts.length && a !== 'copyall') { b.textContent = 'Seleciona primeiro componentes'; setTimeout(() => b.textContent = old, 1800); return; }
         if (a === 'csv') {
           try {
             const url = URL.createObjectURL(new Blob(['\ufeff' + csvText(parts)], { type: 'text/csv' }));

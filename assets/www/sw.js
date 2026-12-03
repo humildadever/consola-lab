@@ -1,5 +1,5 @@
-const V = 'consola-lab-v15';
-const ASSETS = ['./', 'index.html', 'styles.css?v=15', 'content1.js?v=15', 'content2.js?v=15', 'content3.js?v=15', 'components.js?v=15', 'glossary.js?v=15', 'diagrams.js?v=15', 'tools.js?v=15', 'shop.js?v=15', 'material.js?v=15', 'files.js?v=15', 'tutor.js?v=15', 'app.js?v=15', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png'];
+const V = 'consola-lab-v16';
+const ASSETS = ['./', 'index.html', 'styles.css?v=16', 'content1.js?v=16', 'content2.js?v=16', 'content3.js?v=16', 'components.js?v=16', 'glossary.js?v=16', 'diagrams.js?v=16', 'tools.js?v=16', 'shop.js?v=16', 'material.js?v=16', 'files.js?v=16', 'tutor.js?v=16', 'app.js?v=16', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => Promise.all(ASSETS.map(a => c.add(a).catch(() => {})))).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== V).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', e => {
