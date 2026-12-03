@@ -6,7 +6,7 @@
   /* ---------- Armazenamento seguro ---------- */
   const mem = {};
   const LS = (function(){ try { return window['local'+'Storage']; } catch(e) { return null; } })();
-  const store = { get(k, d) { try { const v = LS && LS.getItem('cl_' + k); return v == null ? (k in mem ? mem[k] : d) : JSON.parse(v); } catch (e) { return k in mem ? mem[k] : d; } }, set(k, v) { mem[k] = v; try { if (LS) LS.setItem('cl_' + k, JSON.stringify(v)); } catch (e) {} } };
+  const store = { get(k, d) { try { const v = LS && LS.getItem('cl_' + k); return v == null ? (k in mem ? mem[k] : d) : JSON.parse(v); } catch (e) { return k in mem ? mem[k] : d; }}, set(k, v) { mem[k] = v; try { if (LS) LS.setItem('cl_' + k, JSON.stringify(v)); } catch (e) {} } };
   let done = store.get('cl_done', {});
   let quizzes = store.get('cl_quiz', {});
   const saveDone = () => { store.set('cl_done', done); updateProgress(); syncMedals(false); };
@@ -147,6 +147,8 @@
         <a class="side-link ${active === 'projeto' ? 'active' : ''}" href="#/projeto"><span class="pad" style="border-color:var(--copper)"></span><span>Projeto final: PIXEL‑1</span></a>
         <a class="side-link ${active === 'ferramentas' ? 'active' : ''}" href="#/ferramentas"><span class="pad"></span><span>Ferramentas e simuladores</span></a>
         <a class="side-link ${active === 'componentes' ? 'active' : ''}" href="#/componentes"><span class="pad"></span><span>Biblioteca de componentes</span></a>
+        <a class="side-link ${active === 'ficheiros' ? 'active' : ''}" href="#/ficheiros"><span class="pad"></span><span>Ficheiros prontos</span></a>
+        <a class="side-link ${active === 'variantes' ? 'active' : ''}" href="#/variantes"><span class="pad"></span><span>Variantes do projeto</span></a>
         <a class="side-link ${active === 'glossario' ? 'active' : ''}" href="#/glossario"><span class="pad"></span><span>Glossário</span></a>
       </div>`;
   }
@@ -321,6 +323,8 @@
     Object.entries(window.TOOLS).forEach(([id, t]) => ix.push({ k: 'Ferramenta', t: t.title, s: t.desc, body: t.tag, href: '/ferramentas/' + id }));
     window.COMPONENTS.forEach(c => ix.push({ k: 'Componente', t: c.n, s: c.d, body: [c.use, c.v, c.pkg, c.cat].join(' '), q: c.n, href: '/componentes' }));
     window.GLOSSARY.forEach(g => ix.push({ k: 'Glossário', t: g.t, s: g.d, body: '', q: g.t, href: '/glossario' }));
+    ix.push({ k: 'Página', t: 'Ficheiros prontos: KiCad e firmware', s: 'Descarrega o projeto KiCad, a lista de materiais e o firmware base.', body: 'download zip kicad firmware bom pinout cartucho', href: '/ficheiros' });
+    ix.push({ k: 'Página', t: 'Variantes do projeto', s: 'ESP32-S3, STM32 e ecrã maior: comparação e calculadora.', body: 'esp32 stm32 ecra maior psram', href: '/variantes' });
     ix.forEach(e => { e.nt = norm(e.t); e.ns = norm(e.s); e.nb = norm(e.body); });
     return ix;
   }
@@ -357,7 +361,7 @@
     const d = document.createElement('div'); d.id = 'searchDlg'; d.className = 'dlg-back top';
     d.innerHTML = `<div class="dlg sdlg" role="dialog" aria-modal="true" aria-label="Pesquisa">
       <div class="search" style="margin:0"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="sq" type="search" placeholder="Pesquisar módulos, componentes, termos…" autocomplete="off" aria-label="Pesquisar"></div>
-      <div class="sres" id="sres" role="listbox"><p class="dlg-p">Escreve para pesquisar nos 23 módulos, ferramentas, componentes e glossário. Atalho: Ctrl+K ou /.</p></div>
+      <div class="sres" id="sres" role="listbox"><p class="dlg-p">Escreve para pesquisar nos ${MODS.length} módulos, ferramentas, componentes e glossário. Atalho: Ctrl+K ou /.</p></div>
       <div class="dlg-row" style="justify-content:flex-end;margin:8px 0 0"><button class="btn" type="button" data-x>Fechar</button></div></div>`;
     document.body.appendChild(d);
     document.body.classList.add('lock');
@@ -445,7 +449,7 @@
     const phases = [
       ['Fase 1 — Protótipo em breadboard', 'Raspberry Pi Pico + módulo ST7789 + 8 botões + PAM8302 em módulo. Escreve os drivers de ecrã, input e áudio. Faz um jogo simples (Pong ou Snake) a 60 FPS.', ['eletricidade', 'mcu', 'video']],
       ['Fase 2 — Cartucho de protótipo', 'Módulo W25Q numa placa perfurada com um conector de borda. Escreve o leitor de cabeçalho, o CRC32 e o "flasher" por USB.', ['cartuchos', 'protocolos']],
-      ['Fase 3 — Esquema completo no KiCad', 'Folhas: Alimentação, MCU (copiar o design de referência do RP2040), Ecrã, Áudio, Input, Cartucho. ERC a zero.', ['kicad', 'alimentacao']],
+      ['Fase 3 — Esquema completo no KiCad', 'Folhas: Alimentação, MCU (copiar o design de referência do RP2040), Ecrã, Áudio, Input, Cartucho. ERC a zero.', ['kicad', 'kicadpratica', 'alimentacao']],
       ['Fase 4 — Layout rev‑A', '4 camadas (Sinal/GND/Alimentação/Sinal). Mecânica primeiro, depois MCU, flash e cristal. DRC a zero. Exporta STEP e desenha a caixa em paralelo.', ['camadas', 'layout']],
       ['Fase 5 — Fabrico e bring‑up', 'Encomenda 5 placas + stencil (ou PCBA). Segue a checklist de bring‑up. Regista a errata.', ['fabrico', 'debug']],
       ['Fase 6 — PCB do cartucho', '2 camadas, espessura do slot, ouro duro e chanfro nos dedos, GND/3V3 mais longos, pull‑ups nos CS.', ['cartuchos', 'mappers']],
@@ -472,6 +476,7 @@
     </table></div>
     <h2>Fases do projeto</h2>
     <ol class="steps">${phases.map(([t, d, ms]) => `<li><b>${t}</b><p style="margin:4px 0 6px">${d}</p><span class="mono" style="font-size:.75rem;color:var(--muted)">Módulos: ${ms.map(id => `<a href="#/m/${id}">${title(id)}</a>`).join(' · ')}</span></li>`).join('')}</ol>
+    <div class="cta-row" style="margin-top:18px"><a class="btn primary" href="#/ficheiros">Ficheiros prontos (KiCad e firmware)</a><a class="btn" href="#/variantes">Variantes do projeto</a></div>
     <h2>Lista de compras (BOM)</h2>
     <p>Cada linha tem ligações de pesquisa às lojas, uma caixa "Já tenho" e um campo para o preço. Define quantas consolas e cartuchos queres e vê o total.</p>
     <div data-shop></div>
@@ -564,6 +569,67 @@
     e.preventDefault(); go(a.getAttribute('href').slice(1));
   });
 
+
+  /* ---------- Ficheiros prontos ---------- */
+  function pageFiles() {
+    const F = window.FILES || {}, web = /^https?:$/.test(location.protocol);
+    const desc = { 'kicad/LEIAME.md': 'Como usar o projeto', 'kicad/pixel1.kicad_pro': 'Projeto e classes de pistas', 'kicad/pixel1.kicad_sch': 'Esquema raiz com 6 folhas', 'kicad/pixel1.kicad_pcb': 'Placa de 4 camadas, 90×56 mm', 'kicad/bom_pixel1.csv': 'Lista de materiais', 'kicad/pinout_pixel1.csv': 'Mapa de pinos', 'firmware/README.md': 'Guia do firmware', 'firmware/CMakeLists.txt': 'Compilação com o Pico SDK', 'firmware/src/chip8.c': 'Núcleo CHIP‑8 (testado no PC)', 'firmware/src/cart.c': 'Validação do cartucho e CRC32 (testado no PC)', 'firmware/src/hal_pico.c': 'Hardware: ecrã, botões, áudio, cartucho (não testado em placa)', 'firmware/src/main.c': 'Arranque e game loop a 60 FPS', 'firmware/tools/make_cart.py': 'Cria o ficheiro de cartucho', 'firmware/tests/test_core.c': 'Testes automáticos no PC' };
+    const esc = t => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    const group = (title, pre, zip, note) => {
+      const names = Object.keys(F).filter(k => k.startsWith(pre) && !k.endsWith('.ch8')).sort((x, y) => (desc[y] ? 1 : 0) - (desc[x] ? 1 : 0) || x.localeCompare(y));
+      return `<h2>${title}</h2><p>${note}</p>
+      ${web ? `<p><a class="btn primary" href="downloads/${zip}" download>Descarregar ${zip}</a></p>` : '<p class="note">No APK não há descarga direta: abre cada ficheiro abaixo e usa "copiar".</p>'}
+      ${names.map(n => `<details class="fdet"><summary><span class="mono">${n.split('/').slice(1).join('/')}</span>${desc[n] ? `<small>${desc[n]}</small>` : ''}</summary><pre><code>${esc(F[n])}</code></pre></details>`).join('')}`;
+    };
+    main.innerHTML = `<div class="eyebrow">Projeto final</div><h1 style="margin-top:8px;font-size:var(--text-xl)">Ficheiros prontos</h1>
+    <p class="lead" style="margin-top:10px">Um projeto KiCad de partida para a PIXEL‑1 e o firmware base com testes. Usa‑os para treinar o fluxo completo.</p>
+    <div class="callout warn"><b class="t">O que está testado e o que não está</b><p>O núcleo CHIP‑8, o formato de cartucho e o CRC32 foram compilados e testados no PC. O código de hardware para o RP2040 e os ficheiros KiCad foram escritos de acordo com a documentação, mas não os corri numa placa nem os abri no KiCad. Trata‑os como esqueletos a ajustar.</p></div>
+    ${group('Projeto KiCad', 'kicad/', 'pixel1-kicad.zip', 'Esquema hierárquico, placa de 4 camadas, regras de pistas, lista de materiais e pinout.')}
+    ${group('Firmware base', 'firmware/', 'pixel1-firmware.zip', 'Emulador CHIP‑8, formato de cartucho PXL1, ferramentas e testes. Segue o módulo <a href="#/m/emulador">Firmware de emulador</a>.')}
+    ${footer}`;
+  }
+
+  /* ---------- Variantes ---------- */
+  function pageVariants() {
+    main.innerHTML = `<div class="eyebrow">Projeto final</div><h1 style="margin-top:8px;font-size:var(--text-xl)">Variantes da PIXEL‑1</h1>
+    <p class="lead" style="margin-top:10px">A PIXEL‑1 usa o RP2040 e um ecrã de 2,4". Estas variantes mudam o microcontrolador ou o ecrã, cada uma com os seus compromissos.</p>
+    <div class="callout"><b class="t">Valores orientativos</b><p>Os números vêm das fichas técnicas dos fabricantes, de memória do curso. Confirma sempre na ficha técnica da versão exata que vais comprar.</p></div>
+    <div class="tbl-wrap"><table>
+    <tr><th></th><th>RP2040 (base)</th><th>ESP32‑S3</th><th>STM32F405</th></tr>
+    <tr><td>Núcleo</td><td>2× Cortex‑M0+ até 133 MHz</td><td>2× Xtensa LX7 até 240 MHz</td><td>Cortex‑M4F até 168 MHz</td></tr>
+    <tr><td>SRAM interna</td><td>264 KB</td><td>512 KB</td><td>192 KB</td></tr>
+    <tr><td>Flash do programa</td><td>Externa (QSPI)</td><td>Externa, normalmente dentro do módulo</td><td>1 MB interna</td></tr>
+    <tr><td>Rádio</td><td>Não</td><td>Wi‑Fi e Bluetooth LE</td><td>Não</td></tr>
+    <tr><td>Vírgula flutuante</td><td>Por software</td><td>Unidade de 32 bits</td><td>Unidade de 32 bits</td></tr>
+    <tr><td>Montagem</td><td>QFN‑56 + flash externa</td><td>Módulo com antena integrada</td><td>LQFP, mais pinos para encaminhar</td></tr>
+    </table></div>
+    <h2>ESP32‑S3</h2>
+    <ul>
+    <li>Usa um <b>módulo</b> (por exemplo, ESP32‑S3‑WROOM‑1): traz flash, cristal e antena. Poupas layout de RF, mas respeita a zona livre de cobre junto à antena indicada na ficha técnica.</li>
+    <li>Cuidado com os <b>strapping pins</b> (como o GPIO0) e com os GPIO reservados pela PSRAM nos módulos que a incluem. Revê o pinout antes de copiar o da PIXEL‑1.</li>
+    <li>O Wi‑Fi causa picos de corrente: dimensiona o regulador de 3,3 V com folga e confirma o valor máximo na ficha técnica.</li>
+    <li>Tem USB nativo, por isso programas e depuras sem chip USB‑UART adicional.</li>
+    </ul>
+    <h2>STM32F405</h2>
+    <ul>
+    <li>Tem unidade de vírgula flutuante e interface de memória externa (FSMC) para ecrãs paralelos, mas a RAM é menor do que a do RP2040 em termos úteis para framebuffer.</li>
+    <li>Precisa de cristal, de todos os pinos de alimentação desacoplados e dos condensadores dos pinos VCAP (consulta o esquema de referência).</li>
+    <li>Arranque por DFU através do USB com o pino BOOT0 a nível alto, o que substitui o botão BOOTSEL do RP2040.</li>
+    <li>Programa‑se em C com STM32CubeIDE ou CMake; o núcleo CHIP‑8 do pacote de firmware compila sem alterações, só mudas a camada de hardware.</li>
+    </ul>
+    <h2>Ecrã maior</h2>
+    <ul>
+    <li>Um ecrã de 480×320 com 2 bytes por pixel precisa de cerca de 300 KB de framebuffer: não cabe na RAM do RP2040. Usa buffer parcial por faixas ou outro microcontrolador.</li>
+    <li>Em SPI a largura de banda limita os FPS; um barramento paralelo de 16 bits envia um pixel por ciclo de relógio.</li>
+    <li>A retroiluminação consome mais: revê o MOSFET Q2, a bateria e o carregador.</li>
+    <li>A placa cresce; refaz o contorno, os furos e a posição do cartucho.</li>
+    </ul>
+    <h2>Calculadora</h2>
+    <div data-tool="variantes"></div>
+    <p><a class="btn" href="#/ficheiros">Ficheiros prontos</a> <a class="btn" href="#/m/emulador">Módulo de emulador</a></p>
+    ${footer}`;
+  }
+
   function route() {
     const h = current;
     const parts = h.split('/').filter(Boolean);
@@ -573,6 +639,8 @@
     else if (parts[0] === 'ferramentas') { pageTools(); active = 'ferramentas'; navKey = 'ferramentas'; }
     else if (parts[0] === 'componentes') { pageComponents(); active = 'componentes'; navKey = 'componentes'; }
     else if (parts[0] === 'glossario') { pageGlossary(); active = 'glossario'; navKey = 'glossario'; }
+    else if (parts[0] === 'ficheiros') { pageFiles(); active = 'ficheiros'; navKey = 'projeto'; }
+    else if (parts[0] === 'variantes') { pageVariants(); active = 'variantes'; navKey = 'projeto'; }
     else if (parts[0] === 'certificado') { pageCert(); active = 'home'; navKey = 'home'; }
     else if (parts[0] === 'projeto') { pageProject(); active = 'projeto'; navKey = 'projeto'; }
     else pageHome();

@@ -1,5 +1,12 @@
 /* Glossário: t = termo, d = definição, m = módulo relacionado */
 window.GLOSSARY = [
+  { t: 'CHIP‑8', d: 'Máquina virtual simples de 1977, com 35 instruções e ecrã de 64×32 pixéis. Muito usada para aprender a escrever emuladores.', m: 'emulador' },
+  { t: 'Opcode', d: 'Código de operação: os bits de uma instrução que dizem ao processador o que fazer. No CHIP‑8 cada opcode tem 2 bytes.', m: 'emulador' },
+  { t: 'Fetch‑decode‑execute', d: 'O ciclo básico de um processador ou emulador: ler a instrução, separar os campos e executá‑la.', m: 'emulador' },
+  { t: 'PSRAM', d: 'RAM dinâmica externa ligada ao microcontrolador, usada quando a RAM interna não chega (por exemplo, framebuffers grandes).', m: 'mcu' },
+  { t: 'Ratsnest', d: 'Linhas finas no editor de PCB que mostram as ligações ainda por traçar entre pads da mesma rede.', m: 'kicadpratica' },
+  { t: 'Classe de rede (net class)', d: 'Grupo de redes com as mesmas regras de PCB: largura de pista, folga e dimensões das vias.', m: 'kicadpratica' },
+  { t: 'Strapping pin', d: 'Pino que o microcontrolador lê no arranque para escolher o modo de boot; deve estar no nível certo durante o reset (por exemplo, GPIO0 no ESP32).', m: 'mcu' },
   { t: 'ADC', d: 'Conversor analógico‑digital. Mede uma tensão e devolve um número. Usado para ler a bateria e joysticks analógicos.', m: 'comandos' },
   { t: 'Bank switching', d: 'Técnica que troca, por software, que pedaço de uma ROM grande aparece numa janela de endereços do CPU.', m: 'mappers' },
   { t: 'Barramento (bus)', d: 'Conjunto de fios paralelos que levam endereços, dados ou sinais de controlo entre o CPU e os restantes chips.', m: 'anatomia' },

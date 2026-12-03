@@ -456,6 +456,91 @@
     }
   };
 
+  /* ---- Emulador CHIP-8 no navegador (mesma lógica do firmware em C) ---- */
+  T.chip8 = {
+    tag: 'Firmware', title: 'Emulador CHIP-8 passo a passo', desc: 'Edita o programa em hexadecimal e vê registos, PC e ecrã a mudar instrução a instrução.',
+    mount(el) {
+      const DEF = '6000 610A 6200 F229 D015 7006 7201 3208 1206 1212';
+      el.innerHTML = `<h3>Emulador CHIP-8</h3>
+      <label class="f">Programa (hex, a partir de 0x200)<textarea data-k="hex" rows="2" spellcheck="false" style="width:100%;font-family:var(--font-mono)">${DEF}</textarea></label>
+      <div class="cta-row" style="margin:8px 0"><button class="btn" data-a="load">Carregar</button><button class="btn" data-a="step">1 instrução</button><button class="btn primary" data-a="run">Executar</button></div>
+      <canvas data-cv width="64" height="32" style="width:100%;max-width:512px;image-rendering:pixelated;background:#050c08;border:1px solid var(--line2);border-radius:8px"></canvas>
+      <div class="result mono" data-st aria-live="polite" style="font-size:.8rem;white-space:pre-wrap"></div>`;
+      const FONT = [0xF0,0x90,0x90,0x90,0xF0,0x20,0x60,0x20,0x20,0x70,0xF0,0x10,0xF0,0x80,0xF0,0xF0,0x10,0xF0,0x10,0xF0,0x90,0x90,0xF0,0x10,0x10,0xF0,0x80,0xF0,0x10,0xF0,0xF0,0x80,0xF0,0x90,0xF0,0xF0,0x10,0x20,0x40,0x40,0xF0,0x90,0xF0,0x90,0xF0,0xF0,0x90,0xF0,0x10,0xF0,0xF0,0x90,0xF0,0x90,0x90,0xE0,0x90,0xE0,0x90,0xE0,0xF0,0x80,0x80,0x80,0xF0,0xE0,0x90,0x90,0x90,0xE0,0xF0,0x80,0xF0,0x80,0xF0,0xF0,0x80,0xF0,0x80,0x80];
+      let c, timer = null, last = '';
+      const reset = () => { c = { mem: new Uint8Array(4096), V: new Uint8Array(16), I: 0, pc: 0x200, st: [], fb: new Uint8Array(2048) }; c.mem.set(FONT); };
+      const hex = () => $('[data-k=hex]', el).value.replace(/[^0-9a-fA-F]/g, '');
+      const load = () => { stop(); reset(); const h = hex(); if (h.length % 4) { $('[data-st]', el).textContent = 'O programa deve ter instruções de 4 dígitos hexadecimais.'; return false; } for (let i = 0; i < h.length / 2; i++) c.mem[0x200 + i] = parseInt(h.substr(i * 2, 2), 16); draw(); return true; };
+      const step = () => {
+        const op = c.mem[c.pc] << 8 | c.mem[c.pc + 1]; last = op.toString(16).toUpperCase().padStart(4, '0'); c.pc = (c.pc + 2) & 0xFFF;
+        const x = op >> 8 & 15, y = op >> 4 & 15, n = op & 15, kk = op & 255, nnn = op & 0xFFF, V = c.V;
+        switch (op >> 12) {
+          case 0: if (op === 0xE0) c.fb.fill(0); else if (op === 0xEE && c.st.length) c.pc = c.st.pop(); break;
+          case 1: c.pc = nnn; break;
+          case 2: c.st.push(c.pc); c.pc = nnn; break;
+          case 3: if (V[x] === kk) c.pc += 2; break;
+          case 4: if (V[x] !== kk) c.pc += 2; break;
+          case 5: if (V[x] === V[y]) c.pc += 2; break;
+          case 6: V[x] = kk; break;
+          case 7: V[x] += kk; break;
+          case 8: { const a = V[x], b = V[y]; let f = null;
+            if (n === 0) V[x] = b; else if (n === 1) V[x] = a | b; else if (n === 2) V[x] = a & b; else if (n === 3) V[x] = a ^ b;
+            else if (n === 4) { V[x] = a + b; f = a + b > 255 ? 1 : 0; } else if (n === 5) { V[x] = a - b; f = a >= b ? 1 : 0; }
+            else if (n === 6) { V[x] = a >> 1; f = a & 1; } else if (n === 7) { V[x] = b - a; f = b >= a ? 1 : 0; } else if (n === 14) { V[x] = a << 1; f = a >> 7; }
+            if (f !== null) V[15] = f; break; }
+          case 9: if (V[x] !== V[y]) c.pc += 2; break;
+          case 10: c.I = nnn; break;
+          case 11: c.pc = (nnn + V[0]) & 0xFFF; break;
+          case 12: V[x] = Math.random() * 256 & kk; break;
+          case 13: { const px = V[x] % 64, py = V[y] % 32; V[15] = 0;
+            for (let r = 0; r < n; r++) { const bits = c.mem[(c.I + r) & 0xFFF]; for (let b = 0; b < 8; b++) { if (!(bits & (0x80 >> b))) continue; const i = ((py + r) % 32) * 64 + (px + b) % 64; if (c.fb[i]) V[15] = 1; c.fb[i] ^= 1; } } break; }
+          case 15:
+            if (kk === 0x1E) c.I = (c.I + V[x]) & 0xFFF; else if (kk === 0x29) c.I = (V[x] & 15) * 5;
+            else if (kk === 0x33) { c.mem[c.I] = V[x] / 100 | 0; c.mem[c.I + 1] = (V[x] / 10 | 0) % 10; c.mem[c.I + 2] = V[x] % 10; }
+            else if (kk === 0x55) for (let i = 0; i <= x; i++) c.mem[c.I + i] = V[i]; else if (kk === 0x65) for (let i = 0; i <= x; i++) V[i] = c.mem[c.I + i]; break;
+        }
+      };
+      const draw = () => {
+        const cv = $('[data-cv]', el), g = cv.getContext('2d'), im = g.createImageData(64, 32);
+        for (let i = 0; i < 2048; i++) { const v = c.fb[i] ? 255 : 0; im.data[i * 4] = v; im.data[i * 4 + 1] = c.fb[i] ? 210 : 8; im.data[i * 4 + 2] = c.fb[i] ? 80 : 6; im.data[i * 4 + 3] = 255; }
+        g.putImageData(im, 0, 0);
+        $('[data-st]', el).textContent = `PC=${c.pc.toString(16).toUpperCase().padStart(3, '0')}  I=${c.I.toString(16).toUpperCase().padStart(3, '0')}  última instrução=${last || '—'}\n` + Array.from(c.V, (v, i) => 'V' + i.toString(16).toUpperCase() + '=' + v.toString(16).toUpperCase().padStart(2, '0')).join(' ');
+      };
+      const stop = () => { if (timer) { clearInterval(timer); timer = null; $('[data-a=run]', el).textContent = 'Executar'; } };
+      el.addEventListener('click', e => {
+        const a = e.target.dataset && e.target.dataset.a; if (!a) return;
+        if (a === 'load') load();
+        else if (a === 'step') { stop(); step(); draw(); }
+        else if (a === 'run') { if (timer) return stop(); e.target.textContent = 'Parar'; timer = setInterval(() => { if (!el.isConnected) return stop(); for (let i = 0; i < 10; i++) step(); draw(); }, 1000 / 60); }
+      });
+      load();
+    }
+  };
+
+  /* ---- Variantes: RAM do framebuffer e largura de banda do ecrã ---- */
+  T.variantes = {
+    tag: 'Projeto', title: 'Calculadora de variantes', desc: 'O ecrã cabe na RAM do microcontrolador? Quantos FPS dá o barramento?',
+    mount(el) {
+      const MCU = { rp2040: ['RP2040', 264], esp32s3: ['ESP32-S3 (só SRAM interna)', 512], esp32s3p: ['ESP32-S3 com PSRAM de 8 MB', 8192], stm32f4: ['STM32F405', 192], stm32h7: ['STM32H743', 1024] };
+      const LCD = { st7789: ['2,4" ST7789 320×240, SPI', 320, 240, 16, 1, 62.5], ili9488: ['3,5" ILI9488 480×320, SPI (24 bits/pixel no fio)', 480, 320, 24, 1, 40], par16: ['3,5" 480×320, paralelo 16 bits (8080)', 480, 320, 16, 16, 20], rgb: ['4,3" 480×272, RGB paralelo', 480, 272, 16, 16, 9] };
+      el.innerHTML = `<h3>Calculadora de variantes</h3><div class="fields">
+        <label class="f">Microcontrolador<select data-k="m">${Object.entries(MCU).map(([k, v]) => `<option value="${k}">${v[0]}</option>`).join('')}</select></label>
+        <label class="f">Ecrã<select data-k="l">${Object.entries(LCD).map(([k, v]) => `<option value="${k}">${v[0]}</option>`).join('')}</select></label>
+        <label class="f">Relógio do barramento (MHz)<input type="number" data-k="c" min="1" max="200" step="0.5" value="62.5"></label></div>
+        <div class="result" aria-live="polite"></div>`;
+      const run = () => {
+        const m = MCU[$('[data-k=m]', el).value], l = LCD[$('[data-k=l]', el).value], clk = +$('[data-k=c]', el).value || 1;
+        const px = l[1] * l[2], fbKB = px * 2 / 1024, ram = m[1];
+        const bitsPerFrame = px * l[3], secs = bitsPerFrame / (clk * 1e6 * l[4]), fps = 1 / secs;
+        const pct = fbKB / ram * 100;
+        let ram_txt = fbKB > ram ? `<span style="color:var(--warn)">Não cabe: o framebuffer completo (${fbKB.toFixed(0)} KB) é maior do que a RAM (${ram} KB). Usa buffer parcial por faixas ou um MCU com mais RAM.</span>` : pct > 60 ? `<span style="color:var(--warn)">Cabe, mas ocupa ${pct.toFixed(0)}% da RAM: sobra pouco para o jogo e a pilha.</span>` : `Cabe, ocupa ${pct.toFixed(0)}% da RAM.`;
+        $('.result', el).innerHTML = `Pixéis: <b>${px.toLocaleString('pt-PT')}</b><br>Framebuffer RGB565 (2 bytes/pixel): <b>${fbKB.toFixed(0)} KB</b> de ${ram} KB.<br>${ram_txt}<br>Tempo para enviar 1 frame: <b>${(secs * 1000).toFixed(1)} ms</b> → máximo teórico <b>${fps.toFixed(0)} FPS</b>${fps < 30 ? ' <span style="color:var(--warn)">(abaixo de 30 FPS; considera atualizar só as zonas que mudam)</span>' : ''}.<br><small>Máximo teórico: ignora comandos, pausas e contenção de DMA. Confirma o relógio máximo na ficha técnica do ecrã e do MCU.</small>`;
+      };
+      $('[data-k=l]', el).addEventListener('change', () => { $('[data-k=c]', el).value = LCD[$('[data-k=l]', el).value][5]; run(); });
+      el.addEventListener('input', run); run();
+    }
+  };
+
   window.TOOLS = T;
   window.mountTools = function (root) {
     root.querySelectorAll('[data-tool]').forEach(el => {

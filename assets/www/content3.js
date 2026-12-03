@@ -51,6 +51,82 @@ ${['Esquema','ERC','Footprints','Layout','DRC','Gerbers','Fabrico'].map((s,i)=>`
 });
 
 M({
+  id: 'kicadpratica', level: 3, title: 'KiCad na prática: PIXEL‑1 passo a passo', time: '60 min',
+  summary: 'Do projeto vazio aos Gerbers: atalhos, bibliotecas, regras, stackup de 4 camadas e verificações.',
+  objectives: ['Abrir o projeto KiCad de partida e organizar as folhas', 'Associar símbolos e footprints e correr o ERC', 'Fazer o layout, o DRC e exportar os ficheiros de fabrico'],
+  body: `
+<p>Este módulo é prático: segue os passos no teu computador com o <b>projeto de partida</b> da página <a href="#/ficheiros">Ficheiros</a> (esquema com 6 folhas, placa de 4 camadas e regras de pistas).</p>
+<div class="callout"><b class="t">Antes de começares</b><p>Instala o KiCad 8 ou mais recente. Os atalhos abaixo são os predefinidos no KiCad 8; podes vê‑los em <b>Preferências → Atalhos de teclado</b>.</p></div>
+<h2>1. Abrir e organizar o projeto</h2>
+<ol class="steps">
+<li><b>Abre o <code>pixel1.kicad_pro</code>.</b><p style="margin:4px 0 6px">No esquema raiz vês as folhas Alimentacao, MCU, Ecra, Audio, Input e Cartucho. Entra numa folha com duplo clique.</p></li>
+<li><b>Lê a nota de cada folha.</b><p style="margin:4px 0 6px">Cada uma diz o que desenhar. Apaga a nota quando terminares a folha.</p></li>
+<li><b>Guarda cedo e muitas vezes.</b><p style="margin:4px 0 6px">Com Git, faz um commit por folha concluída.</p></li>
+</ol>
+<h2>2. Desenhar o esquema</h2>
+<div class="tbl-wrap"><table>
+<tr><th>Ação</th><th>Atalho (esquema)</th></tr>
+<tr><td>Adicionar símbolo</td><td class="mono">A</td></tr>
+<tr><td>Adicionar símbolo de alimentação (GND, +3V3)</td><td class="mono">P</td></tr>
+<tr><td>Desenhar fio</td><td class="mono">W</td></tr>
+<tr><td>Etiqueta de rede</td><td class="mono">L</td></tr>
+<tr><td>Marcar pino sem ligação (no connect)</td><td class="mono">Q</td></tr>
+<tr><td>Mover / arrastar / rodar</td><td class="mono">M / G / R</td></tr>
+<tr><td>Editar propriedades</td><td class="mono">E</td></tr>
+</table></div>
+<ol class="steps">
+<li><b>MCU.</b><p style="margin:4px 0 6px">Coloca o RP2040 (biblioteca <code>MCU_RaspberryPi</code>) e a flash W25Q128. Liga a flash aos pinos QSPI do RP2040 e põe um condensador de 100 nF em cada pino de alimentação. Segue o design de referência da Raspberry Pi.</p></li>
+<li><b>Etiquetas em vez de fios longos.</b><p style="margin:4px 0 6px">Usa etiquetas globais com os nomes do pinout (<code>LCD_DC</code>, <code>BTN_A</code>, <code>CART_DET</code>) para ligar folhas diferentes.</p></li>
+<li><b>Anota.</b><p style="margin:4px 0 6px">Ferramentas → Anotar símbolos: atribui R1, C1, U1…</p></li>
+<li><b>ERC.</b><p style="margin:4px 0 6px">Inspecionar → Verificador de regras elétricas. Corrige até ficar a zero erros e todos os avisos serem compreendidos. Pinos de alimentação sem driver pedem um símbolo <code>PWR_FLAG</code>.</p></li>
+</ol>
+<h2>3. Footprints</h2>
+<p>Ferramentas → Atribuir footprints. Exemplos de escolhas habituais (confirma sempre o desenho mecânico na ficha técnica antes de aceitar):</p>
+<div class="tbl-wrap"><table>
+<tr><th>Componente</th><th>Footprint típico</th></tr>
+<tr><td>RP2040</td><td class="mono">Package_DFN_QFN: QFN‑56‑1EP 7×7 mm, passo 0,4 mm</td></tr>
+<tr><td>W25Q128JVSIQ</td><td class="mono">Package_SO: SOIC‑8 (versão 208 mil)</td></tr>
+<tr><td>Resistências e condensadores</td><td class="mono">Resistor_SMD / Capacitor_SMD: 0603</td></tr>
+<tr><td>Furos de fixação</td><td class="mono">MountingHole: M3</td></tr>
+</table></div>
+<div class="callout warn"><b class="t">Imprime 1:1</b><p>Antes de encomendar, imprime a PCB à escala real em papel e pousa os componentes por cima. Apanha erros de footprint que o DRC não vê.</p></div>
+<h2>4. Preparar a placa</h2>
+<ol class="steps">
+<li><b>Stackup.</b><p style="margin:4px 0 6px">Configuração da placa → Stackup físico: 4 camadas de cobre, normalmente sinal / GND / alimentação / sinal. Usa os valores de dielétrico do teu fabricante para calcular a impedância do USB.</p></li>
+<li><b>Classes de rede.</b><p style="margin:4px 0 6px">O projeto já traz Default (0,2 mm), Potencia (0,4 mm) e USB (0,3 mm, par diferencial). Ajusta ao fabricante.</p></li>
+<li><b>Atualizar PCB a partir do esquema.</b><p style="margin:4px 0 6px">Atalho <span class="mono">F8</span> no esquema ou no editor de PCB. Os footprints aparecem juntos e ligados por linhas de ligação (ratsnest).</p></li>
+</ol>
+<h2>5. Layout</h2>
+<div class="tbl-wrap"><table>
+<tr><th>Ação</th><th>Atalho (PCB)</th></tr>
+<tr><td>Traçar pista</td><td class="mono">X</td></tr>
+<tr><td>Inserir via durante o traçado</td><td class="mono">V</td></tr>
+<tr><td>Preencher zonas de cobre</td><td class="mono">B</td></tr>
+<tr><td>Mover / rodar / virar para o outro lado</td><td class="mono">M / R / F</td></tr>
+<tr><td>Vista 3D</td><td class="mono">Alt+3</td></tr>
+</table></div>
+<ol class="steps">
+<li><b>Primeiro, o que é mecânico.</b><p style="margin:4px 0 6px">Conectores, ecrã, botões, furos e o contorno (Edge.Cuts). Depois o RP2040, a flash e o cristal.</p></li>
+<li><b>Desacoplamento junto aos pinos.</b><p style="margin:4px 0 6px">Cada 100 nF encostado ao pino que alimenta, com via curta para GND.</p></li>
+<li><b>Plano de GND contínuo.</b><p style="margin:4px 0 6px">Mantém o plano de massa de L2 sem cortes por baixo das pistas rápidas (QSPI, USB, SPI do ecrã).</p></li>
+<li><b>USB como par diferencial.</b><p style="margin:4px 0 6px">Traça D+ e D− juntos, com comprimentos próximos, sem vias desnecessárias.</p></li>
+</ol>
+<h2>6. Verificar e exportar</h2>
+<ol class="steps">
+<li><b>DRC.</b><p style="margin:4px 0 6px">Inspecionar → Verificador de regras de projeto. Zero erros; lê cada aviso.</p></li>
+<li><b>Gerbers.</b><p style="margin:4px 0 6px">Ficheiro → Saídas de fabrico → Gerbers. Exporta também o ficheiro de furação.</p></li>
+<li><b>Posições dos componentes.</b><p style="margin:4px 0 6px">Para montagem assistida, exporta o ficheiro de posições e a BOM (<code>bom_pixel1.csv</code> serve de ponto de partida).</p></li>
+<li><b>Revê no visualizador de Gerbers</b> antes de enviar ao fabricante e guarda uma tag Git <code>rev-A</code>.</li>
+</ol>
+<div class="callout ok"><b class="t">Repara</b><p>O projeto de partida não é uma placa terminada: é o esqueleto para treinares o fluxo completo. A PIXEL‑1 real fica pronta quando todas as folhas passam no ERC e a placa passa no DRC.</p></div>`,
+  quiz: [
+    { q: 'Para que serve o ERC?', o: ['Verificar regras de espaçamento na PCB', 'Detetar erros elétricos no esquema, como pinos por ligar', 'Exportar Gerbers', 'Calcular o preço'], a: 1, e: 'ERC é o verificador do esquema; o DRC é o da placa.' },
+    { q: 'O que faz Atualizar PCB a partir do esquema (F8)?', o: ['Apaga o esquema', 'Traz footprints e ligações do esquema para a PCB', 'Gera o firmware', 'Fecha o projeto'], a: 1, e: 'Mantém esquema e PCB sincronizados.' },
+    { q: 'Porque se coloca o condensador de desacoplamento junto ao pino?', o: ['Por estética', 'Para reduzir a indutância do caminho e fornecer corrente local aos picos', 'Para gastar menos cobre', 'É indiferente'], a: 1, e: 'Quanto mais curto o caminho, menor o ruído na alimentação do chip.' }
+  ]
+});
+
+M({
   id: 'camadas', level: 3, title: 'Camadas, stackup e materiais', time: '30 min',
   summary: 'Como uma PCB é feita por dentro e quando usar 2 ou 4 camadas.',
   objectives: ['Conhecer as camadas físicas de uma PCB', 'Escolher stackup e espessura', 'Usar vias e planos de massa'],
@@ -442,6 +518,65 @@ M({
     { q: 'Porque lês os botões uma vez por frame?', o: ['Por preguiça', 'Dá consistência e faz debounce natural (~16 ms)', 'Para gastar mais', 'É obrigatório'], a: 1, e: 'O intervalo de 16 ms é maior que o bounce típico dos contactos.' },
     { q: 'Porque se usa ponto fixo no RP2040?', o: ['Porque o Cortex‑M0+ não tem unidade de vírgula flutuante (FPU)', 'Porque é mais bonito', 'Porque o ecrã exige', 'Não se usa'], a: 0, e: 'Floats são emulados por software e são lentos no M0+.' },
     { q: 'Como validas um cartucho no arranque?', o: ['Pela cor', 'Lendo o cabeçalho, verificando o magic e o CRC32', 'Pelo peso', 'Não é preciso'], a: 1, e: 'Evita correr dados corrompidos ou cartuchos mal inseridos.' }
+  ]
+});
+
+M({
+  id: 'emulador', level: 4, title: 'Firmware de emulador: CHIP‑8', time: '55 min',
+  summary: 'Escreve o núcleo de um emulador em C, testa‑o no PC e liga‑o ao cartucho PXL1 da consola.',
+  objectives: ['Perceber o ciclo fetch‑decode‑execute', 'Implementar opcodes e o desenho XOR de sprites', 'Testar o núcleo no PC e ligá‑lo ao hardware'],
+  body: `
+<p>O <b>CHIP‑8</b> é uma máquina virtual de 1977 com 35 instruções, ideal para aprender a escrever um emulador. A PIXEL‑1 usa‑o como primeiro \"sistema\": o cartucho guarda um cabeçalho PXL1 e a ROM CHIP‑8 logo a seguir.</p>
+<h2>1. Máquina virtual</h2>
+<div class="tbl-wrap"><table>
+<tr><th>Peça</th><th>Valor</th></tr>
+<tr><td>Memória</td><td>4096 bytes; programa a partir de 0x200; fonte de dígitos a partir de 0x000</td></tr>
+<tr><td>Registos</td><td>V0–VF (8 bits; VF é a flag), I (12 bits), PC</td></tr>
+<tr><td>Pilha</td><td>16 endereços de retorno</td></tr>
+<tr><td>Ecrã</td><td>64 × 32 pixéis a 1 bit</td></tr>
+<tr><td>Temporizadores</td><td>atraso e som, descem a 60 Hz</td></tr>
+</table></div>
+<h2>2. O ciclo fetch‑decode‑execute</h2>
+<pre><code><span class="c">// 1. Fetch: cada instrução tem 2 bytes</span>
+<span class="k">uint16_t</span> op = mem[pc] &lt;&lt; <span class="n">8</span> | mem[pc + <span class="n">1</span>];
+pc += <span class="n">2</span>;
+<span class="c">// 2. Decode: separa os campos</span>
+x = (op &gt;&gt; <span class="n">8</span>) &amp; <span class="n">0xF</span>;  y = (op &gt;&gt; <span class="n">4</span>) &amp; <span class="n">0xF</span>;  n = op &amp; <span class="n">0xF</span>;
+kk = op &amp; <span class="n">0xFF</span>;  nnn = op &amp; <span class="n">0xFFF</span>;
+<span class="c">// 3. Execute: um switch no nibble mais alto</span>
+<span class="k">switch</span> (op &gt;&gt; <span class="n">12</span>) { <span class="k">case</span> <span class="n">0x6</span>: V[x] = kk; <span class="k">break</span>; <span class="c">/* ... */</span> }</code></pre>
+<p>Experimenta já: o simulador abaixo faz exatamente isto, uma instrução de cada vez.</p>
+<div data-tool="chip8"></div>
+<h2>3. Desenhar com XOR</h2>
+<p>A instrução <code>DXYN</code> desenha um sprite de N linhas, 8 pixéis por linha, na posição (VX, VY). Cada bit faz XOR com o ecrã; se algum pixel que estava aceso se apaga, <code>VF = 1</code>. É assim que os jogos detetam colisões.</p>
+<pre><code><span class="k">for</span> (r = <span class="n">0</span>; r &lt; n; r++)
+  <span class="k">for</span> (b = <span class="n">0</span>; b &lt; <span class="n">8</span>; b++)
+    <span class="k">if</span> (mem[I + r] &amp; (<span class="n">0x80</span> &gt;&gt; b)) {
+      p = &amp;fb[((py + r) % <span class="n">32</span>) * <span class="n">64</span> + (px + b) % <span class="n">64</span>];
+      <span class="k">if</span> (*p) VF = <span class="n">1</span>;
+      *p ^= <span class="n">1</span>;
+    }</code></pre>
+<h2>4. Testar no PC primeiro</h2>
+<p>O núcleo (<code>chip8.c</code>) não conhece o hardware, por isso corre no PC. No pacote de firmware há testes automáticos: CRC32 do vetor padrão, soma com transporte, CALL/RET e uma ROM que desenha dígitos.</p>
+<pre><code>./tests/run_tests.sh</code></pre>
+<div class="callout"><b class="t">Boa prática</b><p>Escreve testes pequenos para cada grupo de instruções antes de ligares o ecrã. Depurar um emulador num ecrã de 2,4\" sem testes é muito mais lento.</p></div>
+<h2>5. Ligar ao cartucho</h2>
+<ol class="steps">
+<li><b>Ler o cabeçalho.</b><p style="margin:4px 0 6px">A consola lê os 64 bytes por SPI1 e valida <code>magic</code>, versão, intervalo e CRC32.</p></li>
+<li><b>Carregar a ROM.</b><p style="margin:4px 0 6px">Copia os bytes de <code>entry_offset</code> a <code>size</code> para a memória CHIP‑8 em 0x200.</p></li>
+<li><b>Game loop.</b><p style="margin:4px 0 6px">Por frame: lê os botões, executa cerca de 10 instruções, desce os temporizadores, desenha se houve alteração e espera 16,667 ms.</p></li>
+<li><b>Criar o cartucho.</b><p style="margin:4px 0 6px"><code>python3 tools/make_cart.py jogo.ch8 \"Titulo\" jogo.pxl</code> e grava o ficheiro na flash do cartucho.</p></li>
+</ol>
+<p>Descarrega o código na página <a href="#/ficheiros">Ficheiros</a>. A parte de hardware (ecrã, botões, áudio) está escrita para o Pico SDK mas não foi corrida numa placa real: usa‑a como ponto de partida e ajusta.</p>
+<h2>6. Para o futuro</h2>
+<ul>
+<li>Trocar o CHIP‑8 por um núcleo de Game Boy ou NES é o mesmo desenho com um CPU mais complexo.</li>
+<li>Quanto mais complexo o sistema, mais RAM e velocidade precisas: vê a <a href="#/variantes">calculadora de variantes</a>.</li>
+</ul>`,
+  quiz: [
+    { q: 'Quantos bytes tem cada instrução CHIP‑8?', o: ['1', '2', '4', 'Varia'], a: 1, e: 'Cada opcode tem 2 bytes, por isso o PC avança de 2 em 2.' },
+    { q: 'O que significa VF = 1 depois de DXYN?', o: ['Erro de memória', 'Algum pixel aceso foi apagado: colisão', 'O ecrã está cheio', 'Fim do jogo'], a: 1, e: 'O XOR apagou um pixel que estava aceso.' },
+    { q: 'Porque se testa o núcleo no PC antes do hardware?', o: ['Porque é obrigatório', 'Porque é mais rápido de depurar e não depende do ecrã nem da placa', 'Porque o RP2040 não corre C', 'Porque poupa energia'], a: 1, e: 'Código portátil com testes automáticos reduz horas de depuração em hardware.' }
   ]
 });
 
