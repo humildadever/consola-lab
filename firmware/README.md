@@ -1,6 +1,6 @@
 # PIXEL-1 — firmware base (Consola Lab)
 
-Núcleo portátil (testado no PC) + camada de hardware para o RP2040 (não testada em hardware real).
+Núcleo portátil (testado no PC) + camada de hardware para o RP2040 (compila no CI com o Pico SDK 2.1.1; não testada em hardware real).
 
 ## Estrutura
 - `src/chip8.c/.h` — interpretador CHIP-8 completo, sem dependências de hardware.
