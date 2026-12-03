@@ -19,6 +19,7 @@ M({
 </table></div>
 <div class="callout bad"><b class="t">Perigo 5 V</b><p>O RP2040 <b>não tolera 5 V</b> nos GPIO. Se ligares um comando original de NES (5 V) ou um cartucho retro, usa um conversor de nível (74LVC245, TXS0108E) ou alimenta o periférico a 3,3 V se ele o suportar (o 4021 em versão CD4021/74HC4021 funciona a 3,3 V).</p></div>
 <h2>Pull‑up e pull‑down</h2>
+<div data-diagram="pullup"></div>
 <p>Um pino de entrada desligado "flutua" e lê valores aleatórios. Uma resistência de pull‑up (ex.: 10 kΩ para 3V3) mantém-no em 1 até o botão o ligar à massa. É assim que quase todos os botões de consola funcionam: <b>ativos a baixo</b> (premido = 0).</p>
 <pre><code><span class="c">// RP2040 tem pull-ups internos (~50 kΩ)</span>
 gpio_init(<span class="n">BTN_A</span>);
@@ -55,6 +56,7 @@ M({
 </table></div>
 <p>Neste curso usamos o <b>RP2040</b>: barato, fácil de soldar (QFN‑56 com 0,4 mm de passo — com fluxo e ar quente vai bem), e o seu PIO permite gerar VGA, ler comandos e falar com cartuchos com timing exato.</p>
 <h2>Anatomia mínima do RP2040</h2>
+<div data-diagram="rp2040"></div>
 <ul>
 <li><b>Alimentação:</b> IOVDD e ADC_AVDD a 3,3 V; DVDD (núcleo) a 1,1 V gerado pelo regulador interno (VREG_VIN ← 3,3 V; VREG_VOUT → DVDD).</li>
 <li><b>Flash externa QSPI:</b> o RP2040 não tem flash interna. Usa uma W25Q16JV (2 MB) ou W25Q128 (16 MB).</li>
@@ -162,6 +164,7 @@ M({
 <li><b>Hardware</b>: filtro RC (10 kΩ + 100 nF) + entrada Schmitt trigger (o RP2040 tem Schmitt nas entradas).</li>
 </ul>
 <h2>O comando NES: 8 botões, 3 fios</h2>
+<div data-diagram="nes"></div>
 <p>O comando original tem um único chip: o <b>4021</b>, um shift register paralelo→série de 8 bits. A consola envia um impulso em <b>LATCH</b> para "fotografar" os 8 botões, e depois lê um bit por cada impulso de <b>CLOCK</b> no fio <b>DATA</b>. A ordem é: A, B, Select, Start, Cima, Baixo, Esquerda, Direita. Os botões são ativos a baixo (premido = 0).</p>
 <div data-tool="nespad"></div>
 <pre><code><span class="c">// Ler um comando NES/SNES (bit-bang). Funciona a 3,3 V com um 74HC165/CD4021.</span>
@@ -225,6 +228,7 @@ M({
 </table></div>
 <div data-tool="framebuffer"></div>
 <h2>Ecrãs SPI (o caminho mais simples)</h2>
+<div data-diagram="spidisplay"></div>
 <p>Módulos como o <b>ST7789</b> (240×240 ou 320×240, 2,0–2,4") ou o <b>ILI9341</b> (320×240) têm controlador e memória própria. Ligações:</p>
 <div class="tbl-wrap"><table>
 <tr><th>Pino do ecrã</th><th>Função</th><th>RP2040</th></tr>

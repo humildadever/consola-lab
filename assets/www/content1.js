@@ -88,6 +88,7 @@ M({
 <p>E a potência: <code>P = V × I = I² × R</code>. Uma resistência de 1/4 W (0,25 W) é a mais comum; se o cálculo der mais que isso, escolhe uma maior — e deixa margem de 2×.</p>
 <div data-tool="ohm"></div>
 <h2>Exemplo: ligar um LED</h2>
+<div data-diagram="led"></div>
 <p>Um LED vermelho tem queda de tensão (Vf) de ~2,0 V e queremos 10 mA. Com alimentação de 3,3 V:</p>
 <pre><code>R = (Vcc − Vf) ÷ I
 R = (3,3 − 2,0) ÷ 0,010 = 130 Ω  → usa o valor comercial seguinte: 150 Ω
@@ -184,6 +185,7 @@ M({
 <li><b>LED</b>: díodo que emite luz. Precisa sempre de resistência limitadora.</li>
 </ul>
 <h2>Transístores: interruptores eletrónicos</h2>
+<div data-diagram="mosfet"></div>
 <p>Um pino de microcontrolador fornece poucos miliamperes (o RP2040 recomenda ~4–12 mA por pino). Para ligar um motor de vibração (~80 mA) ou a retroiluminação do ecrã, usas um transístor como interruptor.</p>
 <div class="tbl-wrap"><table>
 <tr><th>Tipo</th><th>Controlo</th><th>Exemplo</th><th>Uso típico</th></tr>

@@ -21,9 +21,25 @@
   $('#themeBtn').addEventListener('click', () => { theme = theme === 'dark' ? 'light' : 'dark'; root.setAttribute('data-theme', theme); store.set('cl_theme', theme); });
 
   /* ---------- Menu móvel ---------- */
-  const closeMenu = () => { side.classList.remove('open'); $('#scrim').classList.remove('show'); $('#menuBtn').setAttribute('aria-expanded', 'false'); };
-  $('#menuBtn').addEventListener('click', () => { const o = !side.classList.contains('open'); side.classList.toggle('open', o); $('#scrim').classList.toggle('show', o); $('#menuBtn').setAttribute('aria-expanded', String(o)); });
-  $('#scrim').addEventListener('click', closeMenu);
+  const menuBtn = $('#menuBtn'), scrim = $('#scrim');
+  const setTopH = () => { const t = $('.topbar'); if (t) root.style.setProperty('--topbar-h', t.offsetHeight + 'px'); };
+  setTopH(); window.addEventListener('resize', setTopH);
+  const isOpen = () => side.classList.contains('open');
+  function openMenu() {
+    setTopH(); side.classList.add('open'); scrim.classList.add('show');
+    menuBtn.setAttribute('aria-expanded', 'true'); menuBtn.setAttribute('aria-label', 'Fechar menu');
+    document.body.classList.add('lock');
+    const sa = side.querySelector('.side-link.active'); if (sa && sa.scrollIntoView) sa.scrollIntoView({ block: 'center' });
+  }
+  function closeMenu() {
+    side.classList.remove('open'); scrim.classList.remove('show');
+    menuBtn.setAttribute('aria-expanded', 'false'); menuBtn.setAttribute('aria-label', 'Abrir menu dos módulos');
+    document.body.classList.remove('lock');
+  }
+  menuBtn.addEventListener('click', () => isOpen() ? closeMenu() : openMenu());
+  scrim.addEventListener('click', closeMenu);
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && isOpen()) closeMenu(); });
+  matchMedia('(min-width: 901px)').addEventListener('change', e => { if (e.matches) closeMenu(); });
 
   /* ---------- Progresso ---------- */
   function updateProgress() {
@@ -33,10 +49,59 @@
     $('#progressPill').title = `${n} de ${MODS.length} módulos concluídos`;
   }
 
+  /* ---------- Guardar / carregar progresso (código) ---------- */
+  const enc = o => 'CL1-' + btoa(unescape(encodeURIComponent(JSON.stringify(o))));
+  const dec = c => JSON.parse(decodeURIComponent(escape(atob(c.trim().replace(/^CL1-/, '')))));
+  function openSave() {
+    if ($('#saveDlg')) return;
+    const code = enc({ d: done, q: quizzes, t: theme });
+    const d = document.createElement('div');
+    d.id = 'saveDlg'; d.className = 'dlg-back';
+    d.innerHTML = `<div class="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgT">
+      <div class="dlg-h"><b id="dlgT">Guardar o teu progresso</b><button class="drawer-close" type="button" data-x aria-label="Fechar"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+      <p class="dlg-p">Esta versão não guarda dados no navegador. Copia o código abaixo e guarda-o (nas notas, por exemplo). Quando voltares, cola-o aqui e carrega.</p>
+      <textarea id="saveCode" readonly rows="3" spellcheck="false"></textarea>
+      <div class="dlg-row"><button class="btn" type="button" id="saveCopy">Copiar código</button></div>
+      <p class="dlg-p"><b>Carregar progresso</b></p>
+      <textarea id="loadCode" rows="3" placeholder="Cola aqui o código CL1-…" spellcheck="false"></textarea>
+      <div class="dlg-row"><button class="btn" type="button" id="loadBtn">Carregar</button><span id="loadMsg" class="dlg-p" role="status"></span></div></div>`;
+    document.body.appendChild(d);
+    $('#saveCode').value = code;
+    const close = () => { d.remove(); document.removeEventListener('keydown', esc); };
+    const esc = e => { if (e.key === 'Escape') close(); };
+    document.addEventListener('keydown', esc);
+    d.addEventListener('click', e => { if (e.target === d || e.target.closest('[data-x]')) close(); });
+    $('#saveCopy').addEventListener('click', () => {
+      const ta = $('#saveCode'); ta.select();
+      try { navigator.clipboard.writeText(ta.value).then(() => { $('#saveCopy').textContent = 'Copiado'; }, () => { $('#saveCopy').textContent = 'Seleciona e copia'; }); } catch (e) { $('#saveCopy').textContent = 'Seleciona e copia'; }
+    });
+    $('#loadBtn').addEventListener('click', () => {
+      const msg = $('#loadMsg');
+      try {
+        const o = dec($('#loadCode').value);
+        if (!o || typeof o.d !== 'object') throw 0;
+        done = o.d || {}; quizzes = o.q || {};
+        store.set('cl_done', done); store.set('cl_quiz', quizzes);
+        if (o.t === 'light' || o.t === 'dark') { theme = o.t; root.setAttribute('data-theme', theme); store.set('cl_theme', theme); }
+        updateProgress(); route();
+        msg.textContent = 'Progresso carregado.';
+      } catch (e) { msg.textContent = 'Código inválido.'; }
+    });
+    $('#saveCode').focus();
+  }
+  const pill = $('#progressPill');
+  pill.setAttribute('role', 'button'); pill.setAttribute('tabindex', '0'); pill.setAttribute('aria-label', 'Guardar ou carregar progresso');
+  pill.addEventListener('click', openSave);
+  pill.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openSave(); } });
+  side.addEventListener('click', e => { if (e.target.closest('[data-save]')) { closeMenu(); openSave(); } });
+
   /* ---------- Sidebar ---------- */
   function renderSidebar(active) {
     let i = 0;
-    side.innerHTML = `<nav class="side-topnav" aria-label="Secções"><a href="#/">Curso</a><a href="#/ferramentas">Ferramentas</a><a href="#/componentes">Componentes</a><a href="#/projeto">Projeto final</a></nav>` +
+    const nd = MODS.filter(m => done[m.id]).length, pc = Math.round(nd / MODS.length * 100);
+    side.innerHTML = `<div class="drawer-head"><b>Módulos</b><button class="drawer-close" type="button" aria-label="Fechar menu"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>` +
+      `<div class="side-progress">${nd} de ${MODS.length} módulos concluídos · ${pc}%<span class="bar"><span style="width:${pc}%"></span></span><button class="btn side-save" type="button" data-save>Guardar / carregar progresso</button></div>` +
+      `<nav class="side-topnav" aria-label="Secções"><a href="#/">Curso</a><a href="#/ferramentas">Ferramentas</a><a href="#/componentes">Componentes</a><a href="#/projeto">Projeto final</a></nav>` +
       C.levels.map(l => {
         const ms = MODS.filter(m => m.level === l.id);
         const d = ms.filter(m => done[m.id]).length;
@@ -49,7 +114,7 @@
         <a class="side-link ${active === 'componentes' ? 'active' : ''}" href="#/componentes"><span class="pad"></span><span>Biblioteca de componentes</span></a>
       </div>`;
   }
-  side.addEventListener('click', e => { if (e.target.closest('a')) closeMenu(); });
+  side.addEventListener('click', e => { if (e.target.closest('a') || e.target.closest('.drawer-close')) closeMenu(); });
 
   /* ---------- Páginas ---------- */
   const footer = `<footer class="foot">Consola Lab — curso de eletrónica e construção de consolas. Valores e referências de componentes são orientativos: confirma sempre na ficha técnica (datasheet) do fabricante.</footer>`;
@@ -322,10 +387,48 @@
     });
   }
 
-  /* ---------- Router ---------- */
+  /* ---------- Router com histórico próprio ---------- */
+  // Histórico em memória: funciona mesmo quando o navegador bloqueia o History API (pré-visualizações, iframes).
+  let stack = [];
+  let hist = false; // true se o History API do navegador estiver a funcionar
+  const readHash = () => { try { return location.hash.replace(/^#/, '') || '/'; } catch (e) { return '/'; } };
+  let current = readHash();
+  const backBtn = $('#backBtn');
+  const syncBack = () => { backBtn.hidden = stack.length === 0; };
+  function go(path, push = true) {
+    path = path || '/';
+    if (path === current) { closeMenu(); window.scrollTo(0, 0); return; }
+    if (push) {
+      stack.push(current);
+      if (hist) { try { history.pushState({ p: path, i: stack.length }, '', '#' + path); } catch (e) { hist = false; } }
+    }
+    current = path; closeMenu(); route(); syncBack();
+  }
+  function back() {
+    if (isOpen()) { closeMenu(); return true; }
+    if (!stack.length) return false;
+    if (hist) { try { history.back(); return true; } catch (e) { hist = false; } }
+    current = stack.pop(); route(); syncBack(); return true;
+  }
+  window.appBack = back;
+  backBtn.addEventListener('click', () => back());
+  try { history.replaceState({ p: current, i: 0 }, '', '#' + current); hist = true; } catch (e) { hist = false; }
+  window.addEventListener('popstate', e => {
+    const st = e.state;
+    if (!st || typeof st.i !== 'number') return;
+    if (st.i < stack.length) stack = stack.slice(0, st.i);
+    else while (stack.length < st.i) stack.push(current);
+    current = st.p; closeMenu(); route(); syncBack();
+  });
+  window.addEventListener('hashchange', () => { const h = readHash(); if (h !== current) go(h, !hist); });
+  document.addEventListener('click', e => {
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey) return;
+    const a = e.target.closest('a[href^="#/"]'); if (!a) return;
+    e.preventDefault(); go(a.getAttribute('href').slice(1));
+  });
+
   function route() {
-    let h = '';
-    try { h = location.hash.replace(/^#/, ''); } catch (e) { }
+    const h = current;
     const parts = h.split('/').filter(Boolean);
     let active = 'home', navKey = 'home';
     if (parts[0] === 'm') { pageModule(parts[1]); active = parts[1]; navKey = 'home'; }
@@ -336,13 +439,11 @@
     else pageHome();
     document.querySelectorAll('[data-nav]').forEach(a => a.classList.toggle('active', a.dataset.nav === navKey));
     renderSidebar(active);
-    window.mountTools(main);
+    window.mountTools(main); if (window.mountDiagrams) window.mountDiagrams(main);
     addCopy();
     window.scrollTo(0, 0);
-    const sa = side.querySelector('.side-link.active'); if (sa && sa.scrollIntoView) sa.scrollIntoView({ block: 'nearest' });
     const t = main.querySelector('h1'); document.title = (t ? t.textContent + ' — ' : '') + 'Consola Lab';
   }
-  window.addEventListener('hashchange', route);
   updateProgress();
-  route();
+  route(); syncBack();
 })();

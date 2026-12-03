@@ -345,6 +345,7 @@ M({
 <p>O 6502 da NES só tinha 32 KB de espaço para a ROM do jogo ($8000–$FFFF). Mas jogos como Super Mario Bros. 3 tinham 384 KB. A solução: o <b>mapper</b>, um chip no cartucho que troca qual "página" (banco) da ROM está visível numa janela do mapa de memória.</p>
 <div data-tool="bank"></div>
 <h2>Como funciona</h2>
+<div data-diagram="bank"></div>
 <ol>
 <li>A ROM grande é dividida em bancos (ex.: 16 KB cada).</li>
 <li>O CPU escreve um número num endereço da zona da ROM (que normalmente é só de leitura). O mapper interceta essa escrita e guarda-a num registo.</li>
@@ -380,6 +381,7 @@ M({
   objectives: ['Estruturar o firmware em camadas', 'Escrever um game loop a 60 FPS', 'Validar e carregar um cartucho'],
   body: `
 <h2>Arquitetura em camadas</h2>
+<div data-diagram="layers"></div>
 <div class="tbl-wrap"><table>
 <tr><th>Camada</th><th>Responsabilidade</th></tr>
 <tr><td>HAL (drivers)</td><td>SPI, DMA, PWM, GPIO — fala com o hardware</td></tr>
@@ -459,6 +461,7 @@ M({
 <tr><td>Circuito de reset</td><td>RC + botão, ou supervisor DS1813</td></tr>
 </table></div>
 <h2>Descodificação de endereços</h2>
+<div data-diagram="decode"></div>
 <p>O truque: usar as linhas de endereço altas para escolher que chip responde.</p>
 <div class="tbl-wrap"><table>
 <tr><th>Zona</th><th>Endereços</th><th>Condição</th><th>Chip</th></tr>
@@ -508,6 +511,7 @@ M({
   objectives: ['Depurar firmware com SWD e GDB', 'Usar o osciloscópio para ruído de alimentação', 'Diagnosticar falhas típicas de consolas'],
   body: `
 <h2>SWD + GDB</h2>
+<div data-diagram="swd"></div>
 <p>O RP2040 expõe SWDIO e SWCLK. Com uma Raspberry Pi Debug Probe e o OpenOCD podes parar o programa, ver variáveis, pôr breakpoints e gravar firmware sem tocar em BOOTSEL. Põe sempre um conector de 3 pinos (SWCLK, GND, SWDIO) na tua placa.</p>
 <pre><code>openocd -f interface/cmsis-dap.cfg -f target/rp2040.cfg -c <span class="s">"adapter speed 5000"</span>
 arm-none-eabi-gdb build/pixel1.elf
