@@ -1,0 +1,91 @@
+; APANHA - apanha os blocos que caem. Teclas: 4 = esquerda, 6 = direita.
+; Cada bloco apanhado vale 1 ponto. Se deixares cair um, recomeça.
+; V0,V1 bloco x,y | V4 jogador x (y fixo = 30) | V7 pontos
+start:
+  CLS
+  LD V4, 28
+  LD V7, 0
+  CALL score
+  CALL spawn
+  LD I, player
+  LD V6, 30
+  DRW V4, V6, 2
+loop:
+  LD V9, 1
+  LD DT, V9
+  LD I, block
+  DRW V0, V1, 3        ; apaga o bloco
+  LD I, player
+  LD V6, 30
+  DRW V4, V6, 2        ; apaga o jogador
+  LD V8, 4
+  SKNP V8
+  CALL left
+  LD V8, 6
+  SKNP V8
+  CALL right
+  LD I, player
+  DRW V4, V6, 2        ; desenha o jogador
+  ADD V1, 1
+  LD I, block
+  DRW V0, V1, 3        ; desenha o bloco
+  LD V9, VF
+  SNE V1, 28
+  JP check
+wait:
+  LD V8, DT
+  SE V8, 0
+  JP wait
+  JP loop
+check:                 ; o bloco chegou à altura do jogador
+  SE V9, 1
+  JP miss
+  LD I, block
+  DRW V0, V1, 3        ; apanhou: apaga o bloco
+  CALL score
+  ADD V7, 1
+  CALL score
+  CALL spawn
+  JP wait
+miss:
+  LD V9, 90
+  LD DT, V9
+gameover:
+  LD V9, DT
+  SE V9, 0
+  JP gameover
+  JP start
+spawn:
+  RND V0, 60           ; x múltiplo de 4 entre 0 e 60
+  LD V8, 60
+  AND V0, V8
+  LD V1, 6
+  RET
+left:
+  SE V4, 0
+  ADD V4, 254
+  RET
+right:
+  SE V4, 56
+  ADD V4, 2
+  RET
+score:                 ; desenha (ou apaga) a pontuação com 2 dígitos em (46,1) e (52,1)
+  LD I, 0x3F0
+  LD [I], V2
+  LD I, 0x3F8
+  LD B, V7
+  LD V2, [I]
+  LD V8, 46
+  LD V9, 1
+  LD F, V1
+  DRW V8, V9, 5
+  LD V8, 52
+  LD F, V2
+  DRW V8, V9, 5
+  LD I, 0x3F0
+  LD V2, [I]
+  RET
+block:
+  DB 0xE0, 0xE0, 0xE0
+player:
+  DB 0xFF, 0xFF

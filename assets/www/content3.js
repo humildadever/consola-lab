@@ -545,7 +545,7 @@ x = (op &gt;&gt; <span class="n">8</span>) &amp; <span class="n">0xF</span>;  y 
 kk = op &amp; <span class="n">0xFF</span>;  nnn = op &amp; <span class="n">0xFFF</span>;
 <span class="c">// 3. Execute: um switch no nibble mais alto</span>
 <span class="k">switch</span> (op &gt;&gt; <span class="n">12</span>) { <span class="k">case</span> <span class="n">0x6</span>: V[x] = kk; <span class="k">break</span>; <span class="c">/* ... */</span> }</code></pre>
-<p>Experimenta já: o simulador abaixo faz exatamente isto, uma instrução de cada vez.</p>
+<p>Experimenta já: o emulador abaixo faz exatamente isto. Podes avançar uma instrução de cada vez ou jogar os três jogos de exemplo da consola (Pong solo, Apanha e Cobra). Os jogos foram escritos de raiz para este curso, com um mini-assemblador incluído no pacote de firmware.</p>
 <div data-tool="chip8"></div>
 <h2>3. Desenhar com XOR</h2>
 <p>A instrução <code>DXYN</code> desenha um sprite de N linhas, 8 pixéis por linha, na posição (VX, VY). Cada bit faz XOR com o ecrã; se algum pixel que estava aceso se apaga, <code>VF = 1</code>. É assim que os jogos detetam colisões.</p>
@@ -557,7 +557,7 @@ kk = op &amp; <span class="n">0xFF</span>;  nnn = op &amp; <span class="n">0xFFF
       *p ^= <span class="n">1</span>;
     }</code></pre>
 <h2>4. Testar no PC primeiro</h2>
-<p>O núcleo (<code>chip8.c</code>) não conhece o hardware, por isso corre no PC. No pacote de firmware há testes automáticos: CRC32 do vetor padrão, soma com transporte, CALL/RET e uma ROM que desenha dígitos.</p>
+<p>O núcleo (<code>chip8.c</code>) não conhece o hardware, por isso corre no PC. No pacote de firmware há testes automáticos: CRC32 do vetor padrão, soma com transporte, CALL/RET, uma ROM que desenha dígitos e os três jogos, jogados com teclas simuladas (a raquete move-se, o jogador anda, a cobra vira e reinicia ao bater).</p>
 <pre><code>./tests/run_tests.sh</code></pre>
 <div class="callout"><b class="t">Boa prática</b><p>Escreve testes pequenos para cada grupo de instruções antes de ligares o ecrã. Depurar um emulador num ecrã de 2,4\" sem testes é muito mais lento.</p></div>
 <h2>5. Ligar ao cartucho</h2>
@@ -627,6 +627,9 @@ loop:
 <li><b>Lógica discreta</b>: contadores 74HC161 geram VGA — muito educativo, muitos chips.</li>
 <li><b>Coprocessador moderno</b>: um RP2040 ou FPGA a fazer de "PPU", ligado ao barramento do 6502 como se fosse um chip de vídeo. É a abordagem de vários projetos hobby atuais.</li>
 </ul>
+<h2>Experimenta um 6502</h2>
+<p>A máquina abaixo usa o mesmo núcleo 6502 do firmware da PIXEL‑1 (151 instruções oficiais, modo decimal incluído). O ecrã tem 32×32 pixéis e vive na memória: escrever um byte em <code>$0200</code> acende o primeiro pixel. O código-fonte dos dois programas está em assembly, para leres e mudares no PC com o mini-assemblador do pacote de firmware. O núcleo foi verificado com o teste funcional de Klaus Dormann, um programa de teste que exercita todas as instruções e só termina em sucesso se tudo estiver certo.</p>
+<div data-tool="m6502"></div>
 <h2>Como eram as consolas reais</h2>
 <div class="tbl-wrap"><table>
 <tr><th>Consola</th><th>CPU</th><th>Vídeo</th><th>Cartucho</th></tr>

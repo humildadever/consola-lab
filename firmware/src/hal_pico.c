@@ -61,6 +61,26 @@ void lcd_present_chip8(const uint8_t *fb) {
     }
 }
 
+#define RGB565(r, g, b) ((uint16_t)((((r) & 0xF8) << 8) | (((g) & 0xFC) << 3) | ((b) >> 3)))
+static const uint16_t PIX_PALETTE[16] = {
+    RGB565(0, 0, 0), RGB565(255, 255, 255), RGB565(136, 0, 0), RGB565(170, 255, 238),
+    RGB565(204, 68, 204), RGB565(0, 204, 85), RGB565(0, 0, 170), RGB565(238, 238, 119),
+    RGB565(221, 136, 85), RGB565(102, 68, 0), RGB565(255, 119, 119), RGB565(51, 51, 51),
+    RGB565(119, 119, 119), RGB565(170, 255, 102), RGB565(0, 136, 255), RGB565(187, 187, 187)
+};
+
+void lcd_present_pix32(const uint8_t *fb) {
+    static uint8_t line[32 * 7 * 2];
+    lcd_window(48, 8, 48 + 32 * 7 - 1, 8 + 32 * 7 - 1);   /* 224x224 centrado em 320x240 */
+    for (int y = 0; y < 32; y++) {
+        for (int x = 0; x < 32; x++) {
+            uint16_t col = PIX_PALETTE[fb[y * 32 + x] & 0x0F];
+            for (int k = 0; k < 7; k++) { line[(x * 7 + k) * 2] = col >> 8; line[(x * 7 + k) * 2 + 1] = col; }
+        }
+        for (int k = 0; k < 7; k++) lcd_data(line, sizeof line);
+    }
+}
+
 static const uint8_t BTN_PINS[8] = { PIN_BTN_UP, PIN_BTN_DOWN, PIN_BTN_LEFT, PIN_BTN_RIGHT, PIN_BTN_A, PIN_BTN_B, PIN_BTN_START, PIN_BTN_SELECT };
 uint16_t buttons_read(void) {
     uint16_t m = 0;

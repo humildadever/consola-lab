@@ -458,29 +458,49 @@
 
   /* ---- Emulador CHIP-8 no navegador (mesma lógica do firmware em C) ---- */
   T.chip8 = {
-    tag: 'Firmware', title: 'Emulador CHIP-8 passo a passo', desc: 'Edita o programa em hexadecimal e vê registos, PC e ecrã a mudar instrução a instrução.',
+    tag: 'Firmware', title: 'Emulador CHIP-8 com jogos', desc: 'Joga os 3 jogos de exemplo da consola ou escreve o teu programa em hexadecimal; vê registos e ecrã em tempo real.',
     mount(el) {
-      const DEF = '6000 610A 6200 F229 D015 7006 7201 3208 1206 1212';
+      const GAMES = {
+        digitos: ['Dígitos 0–7 (demonstração)', '6000 610A 6200 F229 D015 7006 7201 3208 1206 1212', ''],
+        pong: ['Pong solo', '00E0 6020 610C 62FF 6301 6402 650C 6700 2284 A2A4 D458 A2A2 D012 6901 F915 A2A2 D012 A2A4 D458 6602 E6A1 2278 6608 E6A1 227E A2A4 D458 8024 8134 4100 6301 411E 63FF 403E 62FF 40FF 126C A2A2 D012 89F0 8800 78FB 3F00 1264 3901 1264 6201 2284 7701 2284 F907 3900 1264 121A 695A F915 F907 3900 1270 1200 3500 75FF 00EE 3518 7501 00EE A3F0 F255 A3F8 F733 F265 682E 6901 F129 D895 6834 F229 D895 A3F0 F265 00EE C0C0 C0C0 C0C0 C0C0 C0C0', 'Teclas: 2 sobe, 8 desce. Cada batida na raquete vale 1 ponto.'],
+        apanha: ['Apanha', '00E0 641C 6700 2276 2260 A297 661E D462 6901 F915 A294 D013 A297 661E D462 6804 E8A1 226A 6806 E8A1 2270 A297 D462 7101 A294 D013 89F0 411C 1242 F807 3800 123A 1210 3901 1254 A294 D013 2276 7701 2276 2260 123A 695A F915 F907 3900 1258 1200 C03C 683C 8082 6106 00EE 3400 74FE 00EE 3438 7402 00EE A3F0 F255 A3F8 F733 F265 682E 6901 F129 D895 6834 F229 D895 A3F0 F265 00EE E0E0 E0FF FF', 'Teclas: 4 esquerda, 6 direita. Apanha os blocos que caem.'],
+        cobra: ['Cobra', '00E0 6A10 6B08 6C01 6D00 6200 6300 80A0 81B0 22AC 22BA 22E4 6906 F915 6902 E9A1 2284 6908 E9A1 228E 6904 E9A1 2298 6906 E9A1 22A2 8AC4 8BD4 4AFF 1278 4A20 1278 4BFF 1278 4B10 1278 6600 5A40 125A 5B50 125A 6601 8040 8150 22AC 80A0 81B0 22AC 3F00 1278 22BA 3600 126E 22D0 1270 22E4 F907 3900 1270 1218 695A F915 F907 3900 127C 1200 3D00 00EE 6C00 6DFF 00EE 3D00 00EE 6C00 6D01 00EE 3C00 00EE 6CFF 6D00 00EE 3C00 00EE 6C01 6D00 00EE 8700 8774 8810 8884 A2F8 D782 00EE 8820 8884 A400 F81E 80A0 81B0 F155 7201 683F 8282 00EE 8830 8884 A400 F81E F165 22AC 7301 683F 8382 00EE C41F C50F 8040 8150 22AC 3F00 12F4 00EE 22AC 12E4 C0C0', 'Teclas: 2, 8, 4, 6. Come a comida e não batas nas paredes nem em ti.'],
+        custom: ['Programa personalizado', '', 'Edita o hexadecimal e carrega em Carregar.']
+      };
       el.innerHTML = `<h3>Emulador CHIP-8</h3>
-      <label class="f">Programa (hex, a partir de 0x200)<textarea data-k="hex" rows="2" spellcheck="false" style="width:100%;font-family:var(--font-mono)">${DEF}</textarea></label>
-      <div class="cta-row" style="margin:8px 0"><button class="btn" data-a="load">Carregar</button><button class="btn" data-a="step">1 instrução</button><button class="btn primary" data-a="run">Executar</button></div>
+      <label class="f">Programa<select data-k="g">${Object.entries(GAMES).map(([k, v]) => `<option value="${k}">${v[0]}</option>`).join('')}</select></label>
+      <p class="muted" data-hint style="margin:6px 0;font-size:.85rem"></p>
+      <label class="f">Código (hexadecimal, a partir de 0x200)<textarea data-k="hex" rows="3" spellcheck="false" style="width:100%;font-family:var(--font-mono);font-size:.75rem"></textarea></label>
+      <div class="cta-row" style="margin:8px 0"><button class="btn" data-a="load">Carregar</button><button class="btn" data-a="step">1 instrução</button><button class="btn primary" data-a="run">Jogar</button></div>
       <canvas data-cv width="64" height="32" style="width:100%;max-width:512px;image-rendering:pixelated;background:#050c08;border:1px solid var(--line2);border-radius:8px"></canvas>
-      <div class="result mono" data-st aria-live="polite" style="font-size:.8rem;white-space:pre-wrap"></div>`;
+      <div data-pad style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;max-width:260px;margin:10px 0">${['1','2','3','C','4','5','6','D','7','8','9','E','A','0','B','F'].map(k => `<button class="btn" data-key="${k}" style="min-height:44px;touch-action:none;user-select:none">${k}</button>`).join('')}</div>
+      <p class="muted" style="font-size:.8rem;margin:0 0 8px">No teclado: setas = 2, 8, 4, 6 e espaço = 5. No telemóvel usa o teclado no ecrã.</p>
+      <div class="result mono" data-st aria-live="off" style="font-size:.8rem;white-space:pre-wrap"></div>`;
       const FONT = [0xF0,0x90,0x90,0x90,0xF0,0x20,0x60,0x20,0x20,0x70,0xF0,0x10,0xF0,0x80,0xF0,0xF0,0x10,0xF0,0x10,0xF0,0x90,0x90,0xF0,0x10,0x10,0xF0,0x80,0xF0,0x10,0xF0,0xF0,0x80,0xF0,0x90,0xF0,0xF0,0x10,0x20,0x40,0x40,0xF0,0x90,0xF0,0x90,0xF0,0xF0,0x90,0xF0,0x10,0xF0,0xF0,0x90,0xF0,0x90,0x90,0xE0,0x90,0xE0,0x90,0xE0,0xF0,0x80,0x80,0x80,0xF0,0xE0,0x90,0x90,0x90,0xE0,0xF0,0x80,0xF0,0x80,0xF0,0xF0,0x80,0xF0,0x80,0x80];
-      let c, timer = null, last = '';
-      const reset = () => { c = { mem: new Uint8Array(4096), V: new Uint8Array(16), I: 0, pc: 0x200, st: [], fb: new Uint8Array(2048) }; c.mem.set(FONT); };
+      let c, timer = null, last = '', keys = 0, wait = -1, seed = 0x1234ABCD;
+      const H = (v, n) => v.toString(16).toUpperCase().padStart(n, '0');
+      const rnd = () => { seed ^= seed << 13; seed ^= seed >>> 17; seed ^= seed << 5; seed >>>= 0; return seed & 255; };
+      const reset = () => { c = { mem: new Uint8Array(4096), V: new Uint8Array(16), I: 0, pc: 0x200, st: [], fb: new Uint8Array(2048), dt: 0, snd: 0 }; c.mem.set(FONT); keys = 0; wait = -1; seed = 0x1234ABCD; last = ''; };
       const hex = () => $('[data-k=hex]', el).value.replace(/[^0-9a-fA-F]/g, '');
-      const load = () => { stop(); reset(); const h = hex(); if (h.length % 4) { $('[data-st]', el).textContent = 'O programa deve ter instruções de 4 dígitos hexadecimais.'; return false; } for (let i = 0; i < h.length / 2; i++) c.mem[0x200 + i] = parseInt(h.substr(i * 2, 2), 16); draw(); return true; };
+      const msg = t => { $('[data-st]', el).textContent = t; };
+      const stop = () => { if (timer) { clearInterval(timer); timer = null; $('[data-a=run]', el).textContent = 'Jogar'; } };
+      const load = () => {
+        stop(); reset(); const h = hex();
+        if (h.length % 2 || h.length / 2 > 4096 - 0x200) { msg('O programa deve ter pares de dígitos hexadecimais (bytes) e caber em 3584 bytes.'); return false; }
+        for (let i = 0; i < h.length; i += 2) c.mem[0x200 + i / 2] = parseInt(h.slice(i, i + 2), 16);
+        draw(); return true;
+      };
       const step = () => {
-        const op = c.mem[c.pc] << 8 | c.mem[c.pc + 1]; last = op.toString(16).toUpperCase().padStart(4, '0'); c.pc = (c.pc + 2) & 0xFFF;
+        if (wait >= 0) { for (let k = 0; k < 16; k++) if (keys & (1 << k)) { c.V[wait] = k; wait = -1; break; } return; }
+        const op = c.mem[c.pc & 0xFFF] << 8 | c.mem[(c.pc + 1) & 0xFFF]; last = H(op, 4); c.pc = (c.pc + 2) & 0xFFF;
         const x = op >> 8 & 15, y = op >> 4 & 15, n = op & 15, kk = op & 255, nnn = op & 0xFFF, V = c.V;
         switch (op >> 12) {
           case 0: if (op === 0xE0) c.fb.fill(0); else if (op === 0xEE && c.st.length) c.pc = c.st.pop(); break;
           case 1: c.pc = nnn; break;
-          case 2: c.st.push(c.pc); c.pc = nnn; break;
+          case 2: if (c.st.length < 16) { c.st.push(c.pc); c.pc = nnn; } break;
           case 3: if (V[x] === kk) c.pc += 2; break;
           case 4: if (V[x] !== kk) c.pc += 2; break;
-          case 5: if (V[x] === V[y]) c.pc += 2; break;
+          case 5: if (n === 0 && V[x] === V[y]) c.pc += 2; break;
           case 6: V[x] = kk; break;
           case 7: V[x] += kk; break;
           case 8: { const a = V[x], b = V[y]; let f = null;
@@ -488,30 +508,238 @@
             else if (n === 4) { V[x] = a + b; f = a + b > 255 ? 1 : 0; } else if (n === 5) { V[x] = a - b; f = a >= b ? 1 : 0; }
             else if (n === 6) { V[x] = a >> 1; f = a & 1; } else if (n === 7) { V[x] = b - a; f = b >= a ? 1 : 0; } else if (n === 14) { V[x] = a << 1; f = a >> 7; }
             if (f !== null) V[15] = f; break; }
-          case 9: if (V[x] !== V[y]) c.pc += 2; break;
+          case 9: if (n === 0 && V[x] !== V[y]) c.pc += 2; break;
           case 10: c.I = nnn; break;
           case 11: c.pc = (nnn + V[0]) & 0xFFF; break;
-          case 12: V[x] = Math.random() * 256 & kk; break;
+          case 12: V[x] = rnd() & kk; break;
           case 13: { const px = V[x] % 64, py = V[y] % 32; V[15] = 0;
             for (let r = 0; r < n; r++) { const bits = c.mem[(c.I + r) & 0xFFF]; for (let b = 0; b < 8; b++) { if (!(bits & (0x80 >> b))) continue; const i = ((py + r) % 32) * 64 + (px + b) % 64; if (c.fb[i]) V[15] = 1; c.fb[i] ^= 1; } } break; }
+          case 14: { const p = (keys >> (V[x] & 15)) & 1; if ((kk === 0x9E && p) || (kk === 0xA1 && !p)) c.pc += 2; break; }
           case 15:
-            if (kk === 0x1E) c.I = (c.I + V[x]) & 0xFFF; else if (kk === 0x29) c.I = (V[x] & 15) * 5;
-            else if (kk === 0x33) { c.mem[c.I] = V[x] / 100 | 0; c.mem[c.I + 1] = (V[x] / 10 | 0) % 10; c.mem[c.I + 2] = V[x] % 10; }
-            else if (kk === 0x55) for (let i = 0; i <= x; i++) c.mem[c.I + i] = V[i]; else if (kk === 0x65) for (let i = 0; i <= x; i++) V[i] = c.mem[c.I + i]; break;
+            if (kk === 0x07) V[x] = c.dt; else if (kk === 0x0A) wait = x; else if (kk === 0x15) c.dt = V[x]; else if (kk === 0x18) c.snd = V[x];
+            else if (kk === 0x1E) c.I = (c.I + V[x]) & 0xFFF; else if (kk === 0x29) c.I = (V[x] & 15) * 5;
+            else if (kk === 0x33) { c.mem[c.I & 0xFFF] = V[x] / 100 | 0; c.mem[(c.I + 1) & 0xFFF] = (V[x] / 10 | 0) % 10; c.mem[(c.I + 2) & 0xFFF] = V[x] % 10; }
+            else if (kk === 0x55) { for (let i = 0; i <= x; i++) c.mem[(c.I + i) & 0xFFF] = V[i]; } else if (kk === 0x65) { for (let i = 0; i <= x; i++) V[i] = c.mem[(c.I + i) & 0xFFF]; } break;
         }
+        c.pc &= 0xFFF;
       };
       const draw = () => {
         const cv = $('[data-cv]', el), g = cv.getContext('2d'), im = g.createImageData(64, 32);
-        for (let i = 0; i < 2048; i++) { const v = c.fb[i] ? 255 : 0; im.data[i * 4] = v; im.data[i * 4 + 1] = c.fb[i] ? 210 : 8; im.data[i * 4 + 2] = c.fb[i] ? 80 : 6; im.data[i * 4 + 3] = 255; }
+        for (let i = 0; i < 2048; i++) { const on = c.fb[i]; im.data[i * 4] = on ? 255 : 5; im.data[i * 4 + 1] = on ? 210 : 12; im.data[i * 4 + 2] = on ? 80 : 8; im.data[i * 4 + 3] = 255; }
         g.putImageData(im, 0, 0);
-        $('[data-st]', el).textContent = `PC=${c.pc.toString(16).toUpperCase().padStart(3, '0')}  I=${c.I.toString(16).toUpperCase().padStart(3, '0')}  última instrução=${last || '—'}\n` + Array.from(c.V, (v, i) => 'V' + i.toString(16).toUpperCase() + '=' + v.toString(16).toUpperCase().padStart(2, '0')).join(' ');
+        msg(`PC=${H(c.pc, 3)}  I=${H(c.I, 3)}  instrução=${last || '—'}  DT=${c.dt}  ${c.snd > 0 ? 'SOM' : ''}\n` + Array.from(c.V, (v, i) => 'V' + i.toString(16).toUpperCase() + '=' + H(v, 2)).join(' '));
       };
-      const stop = () => { if (timer) { clearInterval(timer); timer = null; $('[data-a=run]', el).textContent = 'Executar'; } };
+      const sel = () => {
+        const g = $('[data-k=g]', el).value; $('[data-hint]', el).textContent = GAMES[g][2];
+        if (g !== 'custom') $('[data-k=hex]', el).value = GAMES[g][1];
+        load();
+      };
+      const KB = { ArrowUp: 2, ArrowDown: 8, ArrowLeft: 4, ArrowRight: 6, ' ': 5 };
+      const onKey = (down) => (e) => {
+        if (!el.isConnected) { document.removeEventListener('keydown', kd); document.removeEventListener('keyup', ku); return; }
+        if (!timer) return;
+        const tg = e.target && e.target.tagName; if (tg === 'TEXTAREA' || tg === 'SELECT' || tg === 'INPUT') return;
+        let k = KB[e.key]; if (k === undefined && /^[0-9a-f]$/i.test(e.key)) k = parseInt(e.key, 16);
+        if (k === undefined) return; e.preventDefault();
+        keys = down ? keys | (1 << k) : keys & ~(1 << k);
+      };
+      const kd = onKey(true), ku = onKey(false);
+      document.addEventListener('keydown', kd); document.addEventListener('keyup', ku);
+      const pad = $('[data-pad]', el);
+      const padSet = (e, down) => { const b = e.target.closest && e.target.closest('[data-key]'); if (!b) return; const k = parseInt(b.dataset.key, 16); keys = down ? keys | (1 << k) : keys & ~(1 << k); b.style.background = down ? 'var(--accent, #2dd4bf)' : ''; if (down) e.preventDefault(); };
+      pad.addEventListener('pointerdown', e => padSet(e, true));
+      ['pointerup', 'pointercancel', 'pointerleave'].forEach(t => pad.addEventListener(t, e => padSet(e, false)));
+      pad.addEventListener('contextmenu', e => e.preventDefault());
+      $('[data-k=g]', el).addEventListener('change', sel);
       el.addEventListener('click', e => {
         const a = e.target.dataset && e.target.dataset.a; if (!a) return;
         if (a === 'load') load();
         else if (a === 'step') { stop(); step(); draw(); }
-        else if (a === 'run') { if (timer) return stop(); e.target.textContent = 'Parar'; timer = setInterval(() => { if (!el.isConnected) return stop(); for (let i = 0; i < 10; i++) step(); draw(); }, 1000 / 60); }
+        else if (a === 'run') {
+          if (timer) return stop(); e.target.textContent = 'Parar';
+          timer = setInterval(() => { if (!el.isConnected) return stop(); for (let i = 0; i < 15; i++) step(); if (c.dt) c.dt--; if (c.snd) c.snd--; draw(); }, 1000 / 60);
+        }
+      });
+      sel();
+    }
+  };
+
+  /* ---- Núcleo 6502 (mesmo algoritmo do firmware, testado com o teste funcional de Klaus Dormann) ---- */
+  const M6502Core = (function () {
+    return function () {
+      const c = { a: 0, x: 0, y: 0, sp: 0xFD, p: 0x24, pc: 0, mem: new Uint8Array(65536) };
+      const C = 1, Z = 2, I = 4, D = 8, B = 16, U = 32, V = 64, N = 128;
+      const setnz = v => { c.p = (c.p & ~(N | Z)) | (v & 0x80) | (v === 0 ? Z : 0); };
+      const setf = (f, on) => { if (on) c.p |= f; else c.p &= ~f; };
+      const push = v => { c.mem[0x100 + c.sp] = v; c.sp = (c.sp - 1) & 255; };
+      const pull = () => { c.sp = (c.sp + 1) & 255; return c.mem[0x100 + c.sp]; };
+      const rd = a => c.mem[a & 0xFFFF], wr = (a, v) => { c.mem[a & 0xFFFF] = v & 255; };
+      const fetch = () => { const v = c.mem[c.pc]; c.pc = (c.pc + 1) & 0xFFFF; return v; };
+      const fetch16 = () => { const l = fetch(); return l | fetch() << 8; };
+      function adc(v) {
+        const a = c.a, cin = c.p & C;
+        if (c.p & D) {
+          let al = (a & 15) + (v & 15) + cin; if (al >= 10) al = ((al + 6) & 15) + 16;
+          let s = (a & 0xF0) + (v & 0xF0) + al;
+          setf(Z, ((a + v + cin) & 255) === 0); setf(N, s & 128); setf(V, ((a ^ s) & (v ^ s) & 128) !== 0);
+          if (s >= 0xA0) s += 0x60; setf(C, s >= 256); c.a = s & 255;
+        } else {
+          const s = a + v + cin; setf(C, s > 255); setf(V, (~(a ^ v) & (a ^ s) & 128) !== 0); c.a = s & 255; setnz(c.a);
+        }
+      }
+      function sbc(v) {
+        const a = c.a, cin = c.p & C, bin = a - v - (1 - cin);
+        if (c.p & D) {
+          let al = (a & 15) - (v & 15) + cin - 1; if (al < 0) al = ((al - 6) & 15) - 16;
+          let s = (a & 0xF0) - (v & 0xF0) + al; if (s < 0) s -= 0x60;
+          setf(C, bin >= 0); setf(V, ((a ^ v) & (a ^ bin) & 128) !== 0); setnz(bin & 255); c.a = s & 255;
+        } else { setf(C, bin >= 0); setf(V, ((a ^ v) & (a ^ bin) & 128) !== 0); c.a = bin & 255; setnz(c.a); }
+      }
+      const cmp = (r, v) => { setf(C, r >= v); setnz((r - v) & 255); };
+      const IMM = 0, ZP = 1, ZPX = 2, ZPY = 3, ABS = 4, ABX = 5, ABY = 6, IZX = 7, IZY = 8;
+      function ea(m) {
+        switch (m) {
+          case IMM: { const a = c.pc; c.pc = (c.pc + 1) & 0xFFFF; return a; }
+          case ZP: return fetch();
+          case ZPX: return (fetch() + c.x) & 255;
+          case ZPY: return (fetch() + c.y) & 255;
+          case ABS: return fetch16();
+          case ABX: return (fetch16() + c.x) & 0xFFFF;
+          case ABY: return (fetch16() + c.y) & 0xFFFF;
+          case IZX: { const z = (fetch() + c.x) & 255; return rd(z) | rd((z + 1) & 255) << 8; }
+          default: { const z = fetch(); return ((rd(z) | rd((z + 1) & 255) << 8) + c.y) & 0xFFFF; }
+        }
+      }
+      function brk() { c.pc = (c.pc + 1) & 0xFFFF; push(c.pc >> 8); push(c.pc & 255); push(c.p | B | U); c.p |= I; c.pc = rd(0xFFFE) | rd(0xFFFF) << 8; }
+      const M1 = [IZX, ZP, IMM, ABS, IZY, ZPX, ABY, ABX], M0 = [IMM, ZP, 0, ABS, 0, ZPX, 0, ABX], FL = [N, V, C, Z];
+      c.reset = () => { c.a = c.x = c.y = 0; c.sp = 0xFD; c.p = U | I; c.pc = rd(0xFFFC) | rd(0xFFFD) << 8; };
+      c.step = () => {
+        const op = fetch(), aaa = op >> 5, bbb = (op >> 2) & 7, cc = op & 3;
+        if ((op & 0x1F) === 0x10) { const off = fetch() << 24 >> 24; if (((c.p & FL[aaa >> 1]) !== 0) === ((aaa & 1) === 1)) c.pc = (c.pc + off) & 0xFFFF; return; }
+        switch (op) {
+          case 0x00: brk(); return;
+          case 0x20: { const t = fetch16(), r = (c.pc - 1) & 0xFFFF; push(r >> 8); push(r & 255); c.pc = t; return; }
+          case 0x40: c.p = (pull() & ~B) | U; { const l = pull(); c.pc = l | pull() << 8; } return;
+          case 0x60: { const l = pull(); c.pc = ((l | pull() << 8) + 1) & 0xFFFF; return; }
+          case 0x08: push(c.p | B | U); return;
+          case 0x28: c.p = (pull() & ~B) | U; return;
+          case 0x48: push(c.a); return;
+          case 0x68: c.a = pull(); setnz(c.a); return;
+          case 0x88: c.y = (c.y - 1) & 255; setnz(c.y); return;
+          case 0xA8: c.y = c.a; setnz(c.y); return;
+          case 0xC8: c.y = (c.y + 1) & 255; setnz(c.y); return;
+          case 0xE8: c.x = (c.x + 1) & 255; setnz(c.x); return;
+          case 0x18: setf(C, 0); return; case 0x38: setf(C, 1); return;
+          case 0x58: setf(I, 0); return; case 0x78: setf(I, 1); return;
+          case 0xB8: setf(V, 0); return; case 0xD8: setf(D, 0); return; case 0xF8: setf(D, 1); return;
+          case 0x8A: c.a = c.x; setnz(c.a); return; case 0x9A: c.sp = c.x; return;
+          case 0xAA: c.x = c.a; setnz(c.x); return; case 0xBA: c.x = c.sp; setnz(c.x); return;
+          case 0xCA: c.x = (c.x - 1) & 255; setnz(c.x); return; case 0x98: c.a = c.y; setnz(c.a); return;
+          case 0xEA: return;
+          case 0x4C: c.pc = fetch16(); return;
+          case 0x6C: { const p = fetch16(); c.pc = rd(p) | rd((p & 0xFF00) | ((p + 1) & 255)) << 8; return; }
+        }
+        if (cc === 1) {
+          if (aaa === 4 && bbb === 2) return;
+          const a = ea(M1[bbb]);
+          switch (aaa) {
+            case 0: c.a |= rd(a); setnz(c.a); break; case 1: c.a &= rd(a); setnz(c.a); break; case 2: c.a ^= rd(a); setnz(c.a); break;
+            case 3: adc(rd(a)); break; case 4: wr(a, c.a); break; case 5: c.a = rd(a); setnz(c.a); break;
+            case 6: cmp(c.a, rd(a)); break; default: sbc(rd(a));
+          }
+          return;
+        }
+        if (cc === 2) {
+          if (bbb === 2 && aaa < 4) {
+            let v = c.a; const cin = c.p & C;
+            if (aaa === 0) { setf(C, v & 128); v = (v << 1) & 255; } else if (aaa === 1) { setf(C, v & 128); v = ((v << 1) | cin) & 255; }
+            else if (aaa === 2) { setf(C, v & 1); v >>= 1; } else { setf(C, v & 1); v = (v >> 1) | cin << 7; }
+            c.a = v; setnz(v); return;
+          }
+          if (bbb === 0 && aaa !== 5) return;
+          if (bbb === 2 || bbb === 4 || bbb === 6) return;
+          let m;
+          switch (bbb) { case 0: m = IMM; break; case 1: m = ZP; break; case 3: m = ABS; break; case 5: m = (aaa === 4 || aaa === 5) ? ZPY : ZPX; break; default: m = aaa === 5 ? ABY : ABX; }
+          if (aaa < 4 && m === IMM) return;
+          if (aaa === 4 && (m === IMM || m === ABX || m === ABY)) return;
+          const a = ea(m), cin = c.p & C; let v;
+          switch (aaa) {
+            case 0: v = rd(a); setf(C, v & 128); v = (v << 1) & 255; wr(a, v); setnz(v); break;
+            case 1: v = rd(a); setf(C, v & 128); v = ((v << 1) | cin) & 255; wr(a, v); setnz(v); break;
+            case 2: v = rd(a); setf(C, v & 1); v >>= 1; wr(a, v); setnz(v); break;
+            case 3: v = rd(a); setf(C, v & 1); v = (v >> 1) | cin << 7; wr(a, v); setnz(v); break;
+            case 4: wr(a, c.x); break; case 5: c.x = rd(a); setnz(c.x); break;
+            case 6: v = (rd(a) - 1) & 255; wr(a, v); setnz(v); break; default: v = (rd(a) + 1) & 255; wr(a, v); setnz(v);
+          }
+          return;
+        }
+        if (bbb === 2 || bbb === 4 || bbb === 6) return;
+        if (aaa === 0 || aaa === 2 || aaa === 3) return;
+        if (aaa === 1 && !(bbb === 1 || bbb === 3)) return;
+        if (aaa === 4 && (bbb === 0 || bbb === 7)) return;
+        if (aaa === 5 && bbb === 0) { const a = ea(IMM); c.y = rd(a); setnz(c.y); return; }
+        if ((aaa === 6 || aaa === 7) && (bbb === 5 || bbb === 7)) return;
+        const a = ea(M0[bbb]);
+        if (aaa === 1) { const v = rd(a); setf(Z, (c.a & v) === 0); setf(N, v & 128); setf(V, v & 64); }
+        else if (aaa === 4) wr(a, c.y); else if (aaa === 5) { c.y = rd(a); setnz(c.y); }
+        else if (aaa === 6) cmp(c.y, rd(a)); else cmp(c.x, rd(a));
+      };
+      return c;
+
+    };
+  })();
+  const P6502 = {"quica": {"hex": "a9058512a9098513a901851485158516a5fdc517f0fa851720580618a5126514851218a51365158513a512d004a9018514c91fd004a9ff8514a513d004a9018515c91fd004a9ff8515e616a516290fd002a90185164c1006a5134a4a4a1869028511a51329070a0a0a0a0a05128510a516a000911060", "src": "; QUICA - um ponto que ressalta nas paredes e deixa um rasto colorido.\n; Ecrã 32x32 a partir de $0200 (1 byte por pixel, cor 0-15). $FD = contador de frames.\n.org $0600\nptr   = $10        ; ponteiro para o pixel (2 bytes)\nx     = $12\ny     = $13\ndx    = $14        ; 1 ou $FF (= -1)\ndy    = $15\ncol   = $16\nlast  = $17\n\nstart:\n  LDA #5\n  STA x\n  LDA #9\n  STA y\n  LDA #1\n  STA dx\n  STA dy\n  STA col\nloop:\n  LDA $FD            ; espera pela próxima frame (60 por segundo)\n  CMP last\n  BEQ loop\n  STA last\n  JSR plot\n  CLC                ; x = x + dx\n  LDA x\n  ADC dx\n  STA x\n  CLC                ; y = y + dy\n  LDA y\n  ADC dy\n  STA y\n  LDA x              ; ressalta na esquerda e na direita\n  BNE notleft\n  LDA #1\n  STA dx\nnotleft:\n  CMP #31\n  BNE notright\n  LDA #$FF\n  STA dx\nnotright:\n  LDA y              ; ressalta em cima e em baixo\n  BNE nottop\n  LDA #1\n  STA dy\nnottop:\n  CMP #31\n  BNE notbottom\n  LDA #$FF\n  STA dy\nnotbottom:\n  INC col            ; cor seguinte (1 a 15)\n  LDA col\n  AND #$0F\n  BNE colok\n  LDA #1\ncolok:\n  STA col\n  JMP loop\n\nplot:                ; desenha a cor \"col\" em (x,y): endereço = $0200 + y*32 + x\n  LDA y\n  LSR\n  LSR\n  LSR\n  CLC\n  ADC #2\n  STA ptr+1\n  LDA y\n  AND #7\n  ASL\n  ASL\n  ASL\n  ASL\n  ASL\n  ORA x\n  STA ptr\n  LDA col\n  LDY #0\n  STA (ptr),Y\n  RTS\n"}, "pintor": {"hex": "a91085128513a9028514208806a5fdc515f0fa8515e617a6ffa9008518e416f002e6188616e005d016a518f0e0e614a514290fd002a90185142088064c0d06e006d00da518f0c620a6062088064c0d06a5172903d0b7e001d006a513f002c613e002d008a513c91ff002e613e003d006a512f002c612e004d008a512c91ff002e6122088064c0d06a5134a4a4a1869028511a51329070a0a0a0a0a05128510a514a000911060a900a8990002990003990004990005c8d0f160", "src": "; PINTOR - desenha com o cursor. Setas (1 a 4) movem, A (5) muda de cor, B (6) limpa o ecrã.\n; $FF = tecla premida, $FD = contador de frames.\n.org $0600\nptr   = $10\nx     = $12\ny     = $13\ncol   = $14\nlast  = $15\nprev  = $16\ntick  = $17\nnew   = $18\n\nstart:\n  LDA #16\n  STA x\n  STA y\n  LDA #2\n  STA col\n  JSR plot\nloop:\n  LDA $FD            ; uma volta por frame\n  CMP last\n  BEQ loop\n  STA last\n  INC tick\n  LDX $FF            ; X = tecla atual\n  LDA #0\n  STA new            ; new = 1 se a tecla acabou de ser premida\n  CPX prev\n  BEQ same\n  INC new\nsame:\n  STX prev\n  CPX #5\n  BNE notA\n  LDA new\n  BEQ loop\n  INC col            ; A: próxima cor (1 a 15)\n  LDA col\n  AND #$0F\n  BNE colok\n  LDA #1\ncolok:\n  STA col\n  JSR plot\n  JMP loop\nnotA:\n  CPX #6\n  BNE notB\n  LDA new\n  BEQ loop\n  JSR clear          ; B: limpa e desenha o cursor\n  JSR plot\n  JMP loop\nnotB:\n  LDA tick           ; os movimentos acontecem de 4 em 4 frames\n  AND #3\n  BNE loop\n  CPX #1\n  BNE notup\n  LDA y\n  BEQ notup\n  DEC y\nnotup:\n  CPX #2\n  BNE notdown\n  LDA y\n  CMP #31\n  BEQ notdown\n  INC y\nnotdown:\n  CPX #3\n  BNE notleft\n  LDA x\n  BEQ notleft\n  DEC x\nnotleft:\n  CPX #4\n  BNE notright\n  LDA x\n  CMP #31\n  BEQ notright\n  INC x\nnotright:\n  JSR plot\n  JMP loop\n\nplot:\n  LDA y\n  LSR\n  LSR\n  LSR\n  CLC\n  ADC #2\n  STA ptr+1\n  LDA y\n  AND #7\n  ASL\n  ASL\n  ASL\n  ASL\n  ASL\n  ORA x\n  STA ptr\n  LDA col\n  LDY #0\n  STA (ptr),Y\n  RTS\n\nclear:               ; põe os 4 blocos de 256 bytes do ecrã a zero\n  LDA #0\n  TAY\ncl:\n  STA $0200,Y\n  STA $0300,Y\n  STA $0400,Y\n  STA $0500,Y\n  INY\n  BNE cl\n  RTS\n"}};
+  T.m6502 = {
+    tag: 'Firmware', title: 'Máquina PIXEL‑6502', desc: 'Corre programas 6502 num ecrã de 32×32 pixéis e 16 cores, com o mesmo núcleo do firmware.',
+    mount(el) {
+      const PAL = ['#000000','#ffffff','#880000','#aaffee','#cc44cc','#00cc55','#0000aa','#eeee77','#dd8855','#664400','#ff7777','#333333','#777777','#aaff66','#0088ff','#bbbbbb'];
+      el.innerHTML = `<h3>Máquina PIXEL‑6502</h3>
+      <p class="muted" style="font-size:.85rem;margin:4px 0 8px">Ecrã em $0200–$05FF (um byte por pixel, cor 0–15), $FD conta frames, $FE é aleatório e $FF é a tecla premida. O programa começa em $0600.</p>
+      <label class="f">Programa<select data-k="g"><option value="quica">Quica (ponto com rasto)</option><option value="pintor">Pintor (setas, A muda de cor, B limpa)</option></select></label>
+      <div class="cta-row" style="margin:8px 0"><button class="btn" data-a="load">Reiniciar</button><button class="btn" data-a="step">1 instrução</button><button class="btn primary" data-a="run">Executar</button></div>
+      <canvas data-cv width="32" height="32" style="width:100%;max-width:384px;image-rendering:pixelated;background:#000;border:1px solid var(--line2);border-radius:8px"></canvas>
+      <div data-pad style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;max-width:260px;margin:10px 0">
+        <button class="btn" data-key="5" style="min-height:44px;touch-action:none">A (5)</button><button class="btn" data-key="1" style="min-height:44px;touch-action:none">Cima</button><button class="btn" data-key="6" style="min-height:44px;touch-action:none">B (6)</button>
+        <button class="btn" data-key="3" style="min-height:44px;touch-action:none">Esq.</button><button class="btn" data-key="2" style="min-height:44px;touch-action:none">Baixo</button><button class="btn" data-key="4" style="min-height:44px;touch-action:none">Dir.</button></div>
+      <p class="muted" style="font-size:.8rem;margin:0 0 8px">No teclado: setas, espaço = A, B = B. O pintor só reage às teclas enquanto o programa está a executar.</p>
+      <div class="result mono" data-st aria-live="off" style="font-size:.8rem;white-space:pre-wrap"></div>
+      <details style="margin-top:8px"><summary>Código-fonte em assembly</summary><pre data-src style="overflow:auto;font-size:.75rem"></pre></details>`;
+      let cpu, timer = null, key = 0, seed = 0x2545F491;
+      const H = (v, n) => v.toString(16).toUpperCase().padStart(n, '0');
+      const load = () => {
+        stop(); cpu = M6502Core(); key = 0; const g = $('[data-k=g]', el).value, h = P6502[g].hex;
+        for (let i = 0; i < h.length; i += 2) cpu.mem[0x600 + i / 2] = parseInt(h.slice(i, i + 2), 16);
+        cpu.mem[0xFFFC] = 0; cpu.mem[0xFFFD] = 6; cpu.reset(); $('[data-src]', el).textContent = P6502[g].src; draw();
+      };
+      const rnd = () => { seed ^= seed << 13; seed ^= seed >>> 17; seed ^= seed << 5; seed >>>= 0; return seed & 255; };
+      const frame = () => {
+        cpu.mem[0xFD] = (cpu.mem[0xFD] + 1) & 255; cpu.mem[0xFF] = key;
+        for (let i = 0; i < 4000; i++) { if (cpu.mem[cpu.pc] === 0) { stop(); break; } if ((i & 15) === 0) cpu.mem[0xFE] = rnd(); cpu.step(); }
+      };
+      const draw = () => {
+        const g = $('[data-cv]', el).getContext('2d'), im = g.createImageData(32, 32);
+        for (let i = 0; i < 1024; i++) { const h = PAL[cpu.mem[0x200 + i] & 15]; im.data[i * 4] = parseInt(h.slice(1, 3), 16); im.data[i * 4 + 1] = parseInt(h.slice(3, 5), 16); im.data[i * 4 + 2] = parseInt(h.slice(5, 7), 16); im.data[i * 4 + 3] = 255; }
+        g.putImageData(im, 0, 0);
+        const f = (m, ch) => (cpu.p & m) ? ch : '·';
+        $('[data-st]', el).textContent = `PC=$${H(cpu.pc, 4)}  A=$${H(cpu.a, 2)}  X=$${H(cpu.x, 2)}  Y=$${H(cpu.y, 2)}  SP=$${H(cpu.sp, 2)}  ${f(128, 'N')}${f(64, 'V')}${f(8, 'D')}${f(4, 'I')}${f(2, 'Z')}${f(1, 'C')}  tecla=${key}`;
+      };
+      const stop = () => { if (timer) { clearInterval(timer); timer = null; $('[data-a=run]', el).textContent = 'Executar'; } };
+      const KB = { ArrowUp: 1, ArrowDown: 2, ArrowLeft: 3, ArrowRight: 4, ' ': 5, b: 6, B: 6 };
+      const kh = down => e => {
+        if (!el.isConnected) { document.removeEventListener('keydown', kd); document.removeEventListener('keyup', ku); return; }
+        if (!timer) return; const tg = e.target && e.target.tagName; if (tg === 'TEXTAREA' || tg === 'SELECT' || tg === 'INPUT') return;
+        const k = KB[e.key]; if (!k) return; e.preventDefault(); key = down ? k : (key === k ? 0 : key);
+      };
+      const kd = kh(true), ku = kh(false); document.addEventListener('keydown', kd); document.addEventListener('keyup', ku);
+      const pad = $('[data-pad]', el);
+      const ps = (e, down) => { const b = e.target.closest && e.target.closest('[data-key]'); if (!b) return; const k = +b.dataset.key; key = down ? k : (key === k ? 0 : key); b.style.background = down ? 'var(--accent, #2dd4bf)' : ''; if (down) e.preventDefault(); };
+      pad.addEventListener('pointerdown', e => ps(e, true)); ['pointerup', 'pointercancel', 'pointerleave'].forEach(t => pad.addEventListener(t, e => ps(e, false)));
+      $('[data-k=g]', el).addEventListener('change', load);
+      el.addEventListener('click', e => {
+        const a = e.target.dataset && e.target.dataset.a; if (!a) return;
+        if (a === 'load') load();
+        else if (a === 'step') { stop(); cpu.step(); draw(); }
+        else if (a === 'run') { if (timer) return stop(); e.target.textContent = 'Parar'; timer = setInterval(() => { if (!el.isConnected) return stop(); frame(); draw(); }, 1000 / 60); }
       });
       load();
     }

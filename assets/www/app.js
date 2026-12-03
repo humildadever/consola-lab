@@ -5,7 +5,6 @@
 
   /* ---------- Armazenamento seguro ---------- */
   const mem = {};
-  const LS = window['local'+'Storage'];
   const store = { get(k, d) { try { const v = LS.getItem('cl_'+k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } }, set(k, v) { try { LS.setItem('cl_'+k, JSON.stringify(v)); } catch (e) {} } };
   let done = store.get('cl_done', {});
   let quizzes = store.get('cl_quiz', {});
@@ -582,7 +581,7 @@
   /* ---------- Ficheiros prontos ---------- */
   function pageFiles() {
     const F = window.FILES || {}, web = /^https?:$/.test(location.protocol);
-    const desc = { 'kicad/LEIAME.md': 'Como usar o projeto', 'kicad/pixel1.kicad_pro': 'Projeto e classes de pistas', 'kicad/pixel1.kicad_sch': 'Esquema raiz com 6 folhas desenhadas (ERC a zero)', 'kicad/pixel1.kicad_pcb': 'Placa 90×56 mm com pegadas e ligações (por posicionar)', 'kicad/bom_pixel1.csv': 'Lista de materiais', 'kicad/pinout_pixel1.csv': 'Mapa de pinos', 'firmware/README.md': 'Guia do firmware', 'firmware/CMakeLists.txt': 'Compilação com o Pico SDK', 'firmware/src/chip8.c': 'Núcleo CHIP‑8 (testado no PC)', 'firmware/src/cart.c': 'Validação do cartucho e CRC32 (testado no PC)', 'firmware/src/hal_pico.c': 'Hardware: ecrã, botões, áudio, cartucho (não testado em placa)', 'firmware/src/main.c': 'Arranque e game loop a 60 FPS', 'firmware/tools/make_cart.py': 'Cria o ficheiro de cartucho', 'firmware/tests/test_core.c': 'Testes automáticos no PC' };
+    const desc = { 'kicad/LEIAME.md': 'Como usar o projeto', 'kicad/pixel1.kicad_pro': 'Projeto e classes de pistas', 'kicad/pixel1.kicad_sch': 'Esquema raiz com 6 folhas desenhadas (ERC a zero)', 'kicad/pixel1.kicad_pcb': 'Placa 90×56 mm com pegadas e ligações (por posicionar)', 'kicad/bom_pixel1.csv': 'Lista de materiais', 'kicad/pinout_pixel1.csv': 'Mapa de pinos', 'firmware/README.md': 'Guia do firmware', 'firmware/CMakeLists.txt': 'Compilação com o Pico SDK', 'firmware/src/chip8.c': 'Núcleo CHIP‑8 (testado no PC)', 'firmware/src/cart.c': 'Validação do cartucho e CRC32 (testado no PC)', 'firmware/src/hal_pico.c': 'Hardware: ecrã, botões, áudio, cartucho (não testado em placa)', 'firmware/src/main.c': 'Arranque e game loop a 60 FPS', 'firmware/tools/make_cart.py': 'Cria o ficheiro de cartucho', 'firmware/tests/test_core.c': 'Testes automáticos no PC', 'firmware/tests/test_games.c': 'Testes dos jogos de exemplo com teclas simuladas', 'firmware/tools/c8asm.py': 'Mini-assemblador CHIP‑8 (escreve jogos em texto)', 'firmware/src/m6502.c': 'Núcleo 6502 (passa o teste funcional de Dormann)', 'firmware/src/pix6502.c': 'Máquina PIXEL‑6502: ecrã 32×32 e teclas', 'firmware/tools/asm6502.py': 'Mini-assemblador 6502', 'firmware/tests/test_6502.c': 'Testes do 6502 e dos programas de exemplo' };
     const esc = t => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
     const group = (title, pre, zip, note) => {
       const names = Object.keys(F).filter(k => k.startsWith(pre) && !k.endsWith('.ch8')).sort((x, y) => (desc[y] ? 1 : 0) - (desc[x] ? 1 : 0) || x.localeCompare(y));

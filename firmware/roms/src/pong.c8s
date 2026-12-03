@@ -1,0 +1,96 @@
+; PONG SOLO - treina contra a parede. Teclas: 2 = cima, 8 = baixo.
+; Cada vez que a bola bate na raquete ganhas 1 ponto. Se falhares, recomeça.
+; V0,V1 bola x,y | V2,V3 direção da bola (1 ou 255 = -1) | V4,V5 raquete x,y | V7 pontos
+start:
+  CLS
+  LD V0, 32
+  LD V1, 12
+  LD V2, 255
+  LD V3, 1
+  LD V4, 2
+  LD V5, 12
+  LD V7, 0
+  CALL score
+  LD I, paddle
+  DRW V4, V5, 8
+  LD I, ball
+  DRW V0, V1, 2
+loop:
+  LD V9, 1
+  LD DT, V9
+  LD I, ball
+  DRW V0, V1, 2        ; apaga a bola
+  LD I, paddle
+  DRW V4, V5, 8        ; apaga a raquete
+  LD V6, 2
+  SKNP V6
+  CALL up
+  LD V6, 8
+  SKNP V6
+  CALL down
+  LD I, paddle
+  DRW V4, V5, 8        ; desenha a raquete
+  ADD V0, V2
+  ADD V1, V3
+  SNE V1, 0
+  LD V3, 1             ; bate no teto
+  SNE V1, 30
+  LD V3, 255           ; bate no chão
+  SNE V0, 62
+  LD V2, 255           ; bate na parede da direita
+  SNE V0, 255
+  JP miss              ; passou pela raquete
+  LD I, ball
+  DRW V0, V1, 2        ; desenha a bola
+  LD V9, VF            ; V9 = 1 se tocou em algo
+  LD V8, V0
+  ADD V8, 251          ; VF = 1 se V0 >= 5 (longe da raquete)
+  SE VF, 0
+  JP wait
+  SE V9, 1
+  JP wait
+  LD V2, 1             ; acertou na raquete: volta para a direita
+  CALL score           ; apaga a pontuação antiga
+  ADD V7, 1
+  CALL score           ; desenha a nova
+wait:
+  LD V9, DT
+  SE V9, 0
+  JP wait
+  JP loop
+miss:
+  LD V9, 90
+  LD DT, V9
+gameover:
+  LD V9, DT
+  SE V9, 0
+  JP gameover
+  JP start
+up:
+  SE V5, 0
+  ADD V5, 255
+  RET
+down:
+  SE V5, 24
+  ADD V5, 1
+  RET
+score:                 ; desenha (ou apaga) a pontuação com 2 dígitos em (46,1) e (52,1)
+  LD I, 0x3F0
+  LD [I], V2           ; guarda V0..V2
+  LD I, 0x3F8
+  LD B, V7
+  LD V2, [I]           ; V1 = dezenas, V2 = unidades
+  LD V8, 46
+  LD V9, 1
+  LD F, V1
+  DRW V8, V9, 5
+  LD V8, 52
+  LD F, V2
+  DRW V8, V9, 5
+  LD I, 0x3F0
+  LD V2, [I]           ; repõe V0..V2
+  RET
+ball:
+  DB 0xC0, 0xC0
+paddle:
+  DB 0xC0, 0xC0, 0xC0, 0xC0, 0xC0, 0xC0, 0xC0, 0xC0

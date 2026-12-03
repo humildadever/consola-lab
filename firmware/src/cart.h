@@ -7,6 +7,9 @@
 #define CART_MAGIC "PXL1"
 #define CART_HDR_SIZE 64
 
+#define CART_CORE_CHIP8 0
+#define CART_CORE_6502 1
+
 typedef struct __attribute__((packed)) {
     char     magic[4];       /* "PXL1" */
     uint16_t version;        /* 1 */
@@ -15,7 +18,8 @@ typedef struct __attribute__((packed)) {
     uint32_t entry_offset;   /* onde começam os dados do jogo */
     uint32_t size;           /* tamanho total do cartucho */
     uint32_t crc32;          /* CRC32 dos bytes [entry_offset, size) */
-    uint8_t  reserved[12];
+    uint8_t  core;           /* 0 = CHIP-8, 1 = 6502 (máquina PIXEL-6502) */
+    uint8_t  reserved[11];
 } cart_header_t;
 
 uint32_t cart_crc32(const uint8_t *p, size_t n);

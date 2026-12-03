@@ -1,0 +1,146 @@
+; COBRA - come a comida e cresce. Teclas: 2 cima, 8 baixo, 4 esquerda, 6 direita.
+; Não podes bater nas paredes nem no próprio corpo. Cada célula tem 2x2 pixéis (grelha 32x16).
+; VA,VB cabeça x,y | VC,VD direção | V2 índice de escrita | V3 índice da cauda | V4,V5 comida
+; O corpo guarda-se num anel de 64 posições (x,y) a partir de 0x400, por isso o máximo é 63 células.
+start:
+  CLS
+  LD VA, 16
+  LD VB, 8
+  LD VC, 1
+  LD VD, 0
+  LD V2, 0
+  LD V3, 0
+  LD V0, VA
+  LD V1, VB
+  CALL drawc
+  CALL store           ; guarda a cabeça no anel
+  CALL food
+loop:
+  LD V9, 6
+  LD DT, V9
+  LD V9, 2
+  SKNP V9
+  CALL kup
+  LD V9, 8
+  SKNP V9
+  CALL kdown
+  LD V9, 4
+  SKNP V9
+  CALL kleft
+  LD V9, 6
+  SKNP V9
+  CALL kright
+  ADD VA, VC
+  ADD VB, VD
+  SNE VA, 255
+  JP dead
+  SNE VA, 32
+  JP dead
+  SNE VB, 255
+  JP dead
+  SNE VB, 16
+  JP dead
+  LD V6, 0             ; V6 = 1 se come
+  SE VA, V4
+  JP noeat
+  SE VB, V5
+  JP noeat
+  LD V6, 1
+  LD V0, V4
+  LD V1, V5
+  CALL drawc           ; apaga a comida (a cabeça vai ocupar a célula)
+noeat:
+  LD V0, VA
+  LD V1, VB
+  CALL drawc
+  SE VF, 0
+  JP dead              ; bateu no corpo
+  CALL store
+  SE V6, 0
+  JP grow
+  CALL tail            ; não comeu: a cauda avança
+  JP wait
+grow:
+  CALL food
+wait:
+  LD V9, DT
+  SE V9, 0
+  JP wait
+  JP loop
+dead:
+  LD V9, 90
+  LD DT, V9
+over:
+  LD V9, DT
+  SE V9, 0
+  JP over
+  JP start
+kup:
+  SE VD, 0
+  RET
+  LD VC, 0
+  LD VD, 255
+  RET
+kdown:
+  SE VD, 0
+  RET
+  LD VC, 0
+  LD VD, 1
+  RET
+kleft:
+  SE VC, 0
+  RET
+  LD VC, 255
+  LD VD, 0
+  RET
+kright:
+  SE VC, 0
+  RET
+  LD VC, 1
+  LD VD, 0
+  RET
+drawc:                 ; desenha a célula (V0,V1) sem alterar V0 e V1
+  LD V7, V0
+  ADD V7, V7
+  LD V8, V1
+  ADD V8, V8
+  LD I, cell
+  DRW V7, V8, 2
+  RET
+store:                 ; guarda (V0,V1) no anel na posição V2 e avança V2
+  LD V8, V2
+  ADD V8, V8
+  LD I, 0x400
+  ADD I, V8
+  LD V0, VA
+  LD V1, VB
+  LD [I], V1
+  ADD V2, 1
+  LD V8, 63
+  AND V2, V8
+  RET
+tail:                  ; apaga a cauda (posição V3 do anel) e avança V3
+  LD V8, V3
+  ADD V8, V8
+  LD I, 0x400
+  ADD I, V8
+  LD V1, [I]
+  CALL drawc
+  ADD V3, 1
+  LD V8, 63
+  AND V3, V8
+  RET
+food:                  ; escolhe uma célula livre para a comida e desenha-a
+  RND V4, 31
+  RND V5, 15
+  LD V0, V4
+  LD V1, V5
+  CALL drawc
+  SE VF, 0
+  JP retry             ; calhou em cima da cobra
+  RET
+retry:
+  CALL drawc           ; repõe o que lá estava
+  JP food
+cell:
+  DB 0xC0, 0xC0
