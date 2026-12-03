@@ -415,3 +415,15 @@ figure.diagram svg{min-width:540px;max-width:none;width:100%}
   .tbl-cards td:first-child{font-weight:700;color:var(--copper2)}
   .tbl-cards td[data-l]:not(:first-child)::before{content:attr(data-l) ": ";font-size:var(--text-xs);color:var(--muted)}
 }
+.mat-pack{margin:18px 0}.mat-pack h2{margin-bottom:4px}
+.mat-row{grid-template-columns:72px 1fr;align-items:start}
+.mat-ico{width:72px;height:56px;border-radius:6px;background:var(--bg2);border:1px solid var(--line);display:grid;place-items:center}
+.mat-info{display:grid;gap:2px;min-width:0}.mat-info b{line-height:1.25}
+.mat-note{font-size:var(--text-xs);color:var(--muted)}.mat-q{font-size:var(--text-xs);color:var(--copper)}
+.mat-act{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+.mat-oth{font-size:var(--text-xs)}.mat-chk{display:inline-flex;align-items:center;gap:6px;font-size:var(--text-sm)}
+.mat-chk input[type=number]{width:90px;min-height:36px;border-radius:8px;border:1px solid var(--line2);background:var(--surface);color:var(--text);font:inherit;padding:0 6px}
+.mat-out{width:100%;margin:8px 0;font-family:var(--font-mono);font-size:12px;background:var(--surface);color:var(--text);border:1px solid var(--line2);border-radius:8px;padding:8px}
+.shop-top input[type=number]{width:70px;min-height:40px;border-radius:8px;border:1px solid var(--line2);background:var(--surface);color:var(--text);font:inherit;padding:0 8px}
+.mat-chk{white-space:nowrap}.mat-pack h2 .mat-chk{font-size:inherit;font-weight:inherit;font-family:inherit;white-space:normal;gap:10px}
+.mat-pack h2 input{width:22px;height:22px;flex:none}

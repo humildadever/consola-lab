@@ -143,6 +143,7 @@
     side.innerHTML = `<div class="drawer-head"><b>Módulos</b><button class="drawer-close" type="button" aria-label="Fechar menu"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>` +
       `<div class="side-progress">${nd} de ${MODS.length} módulos concluídos · ${pc}%<span class="bar"><span style="width:${pc}%"></span></span><button class="btn side-save" type="button" data-save>Guardar / carregar progresso</button></div>` +
       `<nav class="side-topnav" aria-label="Secções"><a href="#/">Curso</a><a href="#/ferramentas">Ferramentas</a><a href="#/componentes">Componentes</a><a href="#/glossario">Glossário</a><a href="#/projeto">Projeto final</a></nav>` +
+      `<div class="side-level"><h3><span><span class="lv">COMEÇA AQUI</span></span></h3><a class="side-link ${active === 'material' ? 'active' : ''}" href="#/material"><span class="pad" style="border-color:var(--copper)"></span><span><span class="num">00</span>Capítulo 0: Material e compras</span></a></div>` +
       C.levels.map(l => {
         const ms = MODS.filter(m => m.level === l.id);
         const d = ms.filter(m => done[m.id]).length;
@@ -194,6 +195,10 @@
     </svg>`;
   }
 
+  function pageMaterial() {
+    main.innerHTML = '<div data-material></div><div class="pager"><a class="btn primary" href="#/m/' + MODS[0].id + '">Começar o módulo 1 →</a></div>';
+  }
+
   function pageHome() {
     const n = MODS.filter(m => done[m.id]).length;
     const next = MODS.find(m => !done[m.id]) || MODS[0];
@@ -205,7 +210,7 @@
         <div class="eyebrow">Curso completo · de iniciante a pro</div>
         <h1 style="margin-top:10px">Constrói a tua própria <span>consola de videojogos</span></h1>
         <p class="lead">Eletrónica, componentes, PCB, comandos, cartuchos, vídeo, áudio e firmware. ${MODS.length} módulos práticos com simuladores e calculadoras, até desenhares a PIXEL‑1 — uma consola portátil com cartuchos removíveis.</p>
-        <div class="cta-row"><a class="btn primary" href="#/m/${next.id}">${n ? 'Continuar' : 'Começar'}: ${next.title} →</a><a class="btn" href="#/projeto">Ver o projeto final</a></div>
+        <div class="cta-row"><a class="btn primary" href="#/m/${next.id}">${n ? 'Continuar' : 'Começar'}: ${next.title} →</a><a class="btn" href="#/material">Material e compras</a><a class="btn" href="#/projeto">Ver o projeto final</a></div>
         <div class="stats"><div><b>${MODS.length}</b>módulos</div><div><b>${Object.keys(window.TOOLS).length}</b>ferramentas</div><div><b>${window.COMPONENTS.length}</b>componentes</div><div><b>~${Math.round(totalMin / 60)} h</b>de estudo</div></div>
       </div>
       <div class="hero-board">${heroBoard()}</div>
@@ -401,42 +406,8 @@
   });
 
   function pageProject() {
-    const bom = [
-      ['U1', 'RP2040', 'QFN‑56', 1, 'Microcontrolador'],
-      ['U2', 'W25Q128JVSIQ', 'SOIC‑8', 1, 'Flash do firmware (16 MB)'],
-      ['U3', 'AP2112K‑3.3', 'SOT‑23‑5', 1, 'LDO 3,3 V 600 mA'],
-      ['U4', 'MCP73831T‑2ACI', 'SOT‑23‑5', 1, 'Carregador LiPo (R_PROG 2 kΩ → 500 mA)'],
-      ['U5', 'PAM8302AAD', 'SOIC‑8', 1, 'Amplificador de áudio'],
-      ['U6', 'USBLC6‑2SC6', 'SOT‑23‑6', 1, 'Proteção ESD USB'],
-      ['Q1', 'AO3401A', 'SOT‑23', 1, 'Power path (P‑MOS)'],
-      ['Q2, Q3', 'AO3400A', 'SOT‑23', 2, 'Retroiluminação e vibração'],
-      ['D1', 'SS14', 'SMA', 1, 'Schottky VBUS → VSYS'],
-      ['D2', 'SS14', 'SMA', 1, 'Roda livre do motor'],
-      ['Y1', 'Cristal 12 MHz', '3225', 1, 'Relógio do RP2040'],
-      ['C×14', '100 nF X7R', '0603', 14, 'Desacoplamento'],
-      ['C×6', '10 µF X5R', '0805', 6, 'Reguladores e bulk'],
-      ['C×2', '15 pF C0G', '0603', 2, 'Carga do cristal (ajustar ao CL)'],
-      ['R', '27 Ω', '0603', 2, 'Série USB D+/D−'],
-      ['R', '5,1 kΩ', '0603', 2, 'CC1/CC2 USB‑C'],
-      ['R', '1 kΩ / 10 kΩ / 100 kΩ', '0603', 10, 'Diversos, pull‑ups, divisor da bateria'],
-      ['R', '2 kΩ', '0603', 1, 'R_PROG do carregador'],
-      ['J1', 'USB‑C 16 pinos', 'SMD', 1, 'Carregar e programar'],
-      ['J2', 'JST‑PH 2 pinos', 'THT/SMD', 1, 'Bateria'],
-      ['J3', 'Conector de borda 2×5 (ou 1×10)', 'THT', 1, 'Slot do cartucho'],
-      ['J4', 'FPC/pinos do ecrã', '—', 1, 'Ecrã ST7789 320×240 2,4"'],
-      ['SW1–8', 'Tact 4×4 ou pads + membrana', 'SMD', 8, 'Cruz, A, B, Start, Select'],
-      ['SW9, SW10', 'Tact 3×4', 'SMD', 2, 'RESET e BOOTSEL'],
-      ['SW11', 'Interruptor deslizante', 'SMD', 1, 'ON/OFF'],
-      ['LS1', 'Altifalante 8 Ω 1 W 20 mm', '—', 1, 'Som'],
-      ['M1', 'Motor ERM 10 mm', '—', 1, 'Vibração (opcional)'],
-      ['BT1', 'LiPo 1S 1200 mAh com PCM', '—', 1, 'Bateria']
-    ];
-    window.__shop = { main: bom, cart: [
-      ['U1', 'W25Q128JVSIQ', 'SOIC‑8', 1, 'ROM do jogo (16 MB)'],
-      ['U2', 'FM25V02A', 'SOIC‑8', 1, 'Saves (FRAM 32 KB)'],
-      ['C1, C2', '100 nF', '0603', 2, 'Desacoplamento'],
-      ['R1, R2', '10 kΩ', '0603', 2, 'Pull‑up dos CS']
-    ] };
+    const bom = window.BOM.main;
+    window.__shop = window.BOM;
     const pins = [
       ['GP0 / GP1', 'UART0 TX / RX', 'Debug (printf)'],
       ['GP2–GP5', 'BTN_UP, BTN_DOWN, BTN_LEFT, BTN_RIGHT', 'Entradas com pull‑up, ativas a baixo'],
@@ -681,6 +652,7 @@
     else if (parts[0] === 'ferramentas' && parts[1]) { pageTool(parts[1]); active = 'ferramentas'; navKey = 'ferramentas'; }
     else if (parts[0] === 'ferramentas') { pageTools(); active = 'ferramentas'; navKey = 'ferramentas'; }
     else if (parts[0] === 'componentes') { pageComponents(); active = 'componentes'; navKey = 'componentes'; }
+    else if (parts[0] === 'material') { pageMaterial(); active = 'material'; navKey = 'material'; }
     else if (parts[0] === 'glossario') { pageGlossary(); active = 'glossario'; navKey = 'glossario'; }
     else if (parts[0] === 'ficheiros') { pageFiles(); active = 'ficheiros'; navKey = 'projeto'; }
     else if (parts[0] === 'variantes') { pageVariants(); active = 'variantes'; navKey = 'projeto'; }
@@ -690,7 +662,7 @@
     else pageHome();
     document.querySelectorAll('[data-nav]').forEach(a => a.classList.toggle('active', a.dataset.nav === navKey));
     renderSidebar(active);
-    window.mountTools(main); if (window.mountShop && window.__shop && main.querySelector('[data-shop]')) window.mountShop(main, window.__shop); if (window.mountDiagrams) window.mountDiagrams(main);
+    window.mountTools(main); if (window.mountMaterial) window.mountMaterial(main); if (window.mountShop && window.__shop && main.querySelector('[data-shop]')) window.mountShop(main, window.__shop); if (window.mountDiagrams) window.mountDiagrams(main);
     addCopy();
     window.scrollTo(0, 0);
     if (window.tutorUpdate) window.tutorUpdate({ page: parts[0] === 'm' ? 'm' : (parts[0] || 'home'), id: parts[0] === 'm' ? parts[1] : null });
