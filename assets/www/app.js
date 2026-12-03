@@ -6,13 +6,48 @@
   /* ---------- Armazenamento seguro ---------- */
   const mem = {};
   const LS = (function(){ try { return window['local'+'Storage']; } catch(e) { return null; } })();
-  const store = {
-    get(k, d) { try { const v = LS && LS.getItem(k); return v ? JSON.parse(v) : (k in mem ? mem[k] : d); } catch (e) { return k in mem ? mem[k] : d; } },
-    set(k, v) { mem[k] = v; try { LS && LS.setItem(k, JSON.stringify(v)); } catch (e) { } }
-  };
+  const store = { get(k, d) { try { const v = LS && LS.getItem('cl_' + k); return v == null ? (k in mem ? mem[k] : d) : JSON.parse(v); } catch (e) { return k in mem ? mem[k] : d; } }, set(k, v) { mem[k] = v; try { if (LS) LS.setItem('cl_' + k, JSON.stringify(v)); } catch (e) {} } };
   let done = store.get('cl_done', {});
   let quizzes = store.get('cl_quiz', {});
-  const saveDone = () => { store.set('cl_done', done); updateProgress(); };
+  const saveDone = () => { store.set('cl_done', done); updateProgress(); syncMedals(false); };
+
+
+  /* ---------- Medalhas ---------- */
+  const MEDAL_COL = ['#c98a4b', '#b9c2c9', '#e7c35a', '#7fd4c1'];
+  function medalSVG(i, big) {
+    const c = i === 4 ? '#e7c35a' : MEDAL_COL[i];
+    const g = i === 4 ? '<path d="M32 18l4.2 8.6 9.4 1.3-6.8 6.6 1.6 9.4L32 39.4l-8.4 4.5 1.6-9.4-6.8-6.6 9.4-1.3z" fill="#13261d"/>' : `<text x="32" y="40" text-anchor="middle" font-family="JetBrains Mono,monospace" font-weight="700" font-size="22" fill="#13261d">${i + 1}</text>`;
+    return `<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M20 2h8l4 14-8 3zM44 2h-8l-4 14 8 3z" fill="${i === 4 ? '#d99a4e' : '#2f5a49'}"/><circle cx="32" cy="38" r="22" fill="${c}"/><circle cx="32" cy="38" r="17" fill="none" stroke="#13261d" stroke-opacity=".35" stroke-width="2"/>${g}</svg>`;
+  }
+  const NAMES = ['Aprendiz de circuitos', 'Engenheiro de lógica', 'Designer de PCB', 'Mestre dos cartuchos'];
+  function medals() {
+    const out = C.levels.map((l, i) => { const ms = MODS.filter(m => m.level === l.id), d = ms.filter(m => done[m.id]).length; return { id: 'l' + l.id, i, name: NAMES[i] || l.name, desc: `Nível ${i + 1}: ${l.name}`, earned: d === ms.length && ms.length > 0, prog: `${d}/${ms.length}` }; });
+    const n = MODS.filter(m => done[m.id]).length;
+    out.push({ id: 'all', i: 4, name: 'Mestre da Consola', desc: 'Todos os módulos concluídos', earned: n === MODS.length, prog: `${n}/${MODS.length}` });
+    return out;
+  }
+  let earnedSet = new Set(medals().filter(m => m.earned).map(m => m.id));
+  function syncMedals(silent) {
+    medals().forEach(m => { if (m.earned && !earnedSet.has(m.id)) { earnedSet.add(m.id); if (!silent) toastMedal(m); } else if (!m.earned) earnedSet.delete(m.id); });
+  }
+  function toastMedal(m) {
+    const t = document.createElement('div'); t.className = 'toast-medal'; t.setAttribute('role', 'status');
+    t.innerHTML = medalSVG(m.i) + `<span>Medalha conquistada: <b>${m.name}</b></span>`;
+    document.body.appendChild(t); setTimeout(() => t.remove(), 4500);
+  }
+  function medalsHTML() {
+    return `<div class="medals">${medals().map(m => `<div class="medal ${m.earned ? '' : 'locked'}">${medalSVG(m.i)}<b>${m.name}</b><small>${m.earned ? m.desc : m.desc + ' · ' + m.prog}</small></div>`).join('')}</div>`;
+  }
+  function pageCert() {
+    const all = MODS.every(m => done[m.id]), n = MODS.filter(m => done[m.id]).length;
+    main.innerHTML = `<h1>Certificado</h1>
+    ${all ? `<p class="no-print">Parabéns, concluíste todos os módulos. Escreve o teu nome e imprime ou guarda em PDF.</p>
+    <p class="no-print"><label>O teu nome <input id="certName" type="text" maxlength="40" placeholder="Nome" style="min-height:40px;border-radius:8px;border:1px solid var(--line2);background:var(--surface);color:var(--text);padding:0 10px;font:inherit"></label> <button class="btn primary" id="certPrint">Imprimir / guardar PDF</button></p>
+    <div class="cert">${medalSVG(4)}<div class="eyebrow">Consola Lab</div><h2>Certificado de conclusão</h2><p>Certifica-se que</p><div class="who" id="certWho">O teu nome</div><p>concluiu os ${MODS.length} módulos do curso de construção de consolas de videojogos, da eletrónica básica ao firmware e aos cartuchos.</p><p class="mono" style="color:var(--muted)">${new Date().toLocaleDateString('pt-PT')}</p></div>`
+    : `<p>O certificado desbloqueia quando concluíres os ${MODS.length} módulos. Tens ${n}.</p>${medalsHTML()}<p><a class="btn primary" href="#/">Continuar o curso</a></p>`}
+    ${footer}`;
+    if (all) { $('#certName').addEventListener('input', e => { $('#certWho').textContent = e.target.value.trim() || 'O teu nome'; }); $('#certPrint').addEventListener('click', () => { try { window.print(); } catch (e) {} }); }
+  }
 
   /* ---------- Tema ---------- */
   const root = document.documentElement;
@@ -80,7 +115,7 @@
       try {
         const o = dec($('#loadCode').value);
         if (!o || typeof o.d !== 'object') throw 0;
-        done = o.d || {}; quizzes = o.q || {};
+        done = o.d || {}; quizzes = o.q || {}; earnedSet = new Set(medals().filter(m => m.earned).map(m => m.id));
         store.set('cl_done', done); store.set('cl_quiz', quizzes);
         if (o.t === 'light' || o.t === 'dark') { theme = o.t; root.setAttribute('data-theme', theme); store.set('cl_theme', theme); }
         updateProgress(); route();
@@ -167,6 +202,7 @@
       <div class="hero-board">${heroBoard()}</div>
     </section>
     <div class="levels">${C.levels.map(l => { const ms = MODS.filter(m => m.level === l.id), d = ms.filter(m => done[m.id]).length; return `<a class="level-card" href="#/m/${ms[0].id}"><span class="lv">${l.tag}</span><b>${l.name}</b><small>${l.desc}</small><span class="mono" style="font-size:.75rem;color:var(--muted)">${d}/${ms.length} módulos</span><span class="meter"><span style="width:${d / ms.length * 100}%"></span></span></a>`; }).join('')}</div>
+    <h2>Medalhas</h2>${medalsHTML()}<p><a class="btn" href="#/certificado">Certificado de conclusão</a></p>
     ${C.levels.map(l => `<h2>${l.tag.replace('NÍVEL', 'Nível')} — ${l.name}</h2><div class="module-list">${MODS.filter(m => m.level === l.id).map(m => { idx++; return `<a class="module-item ${done[m.id] ? 'done' : ''}" href="#/m/${m.id}"><span class="n">${String(idx).padStart(2, '0')}</span><span><b>${m.title}</b><small>${m.summary}</small></span></a>`; }).join('')}</div>`).join('')}
     ${footer}`;
   }
@@ -383,6 +419,12 @@
       ['M1', 'Motor ERM 10 mm', '—', 1, 'Vibração (opcional)'],
       ['BT1', 'LiPo 1S 1200 mAh com PCM', '—', 1, 'Bateria']
     ];
+    window.__shop = { main: bom, cart: [
+      ['U1', 'W25Q128JVSIQ', 'SOIC‑8', 1, 'ROM do jogo (16 MB)'],
+      ['U2', 'FM25V02A', 'SOIC‑8', 1, 'Saves (FRAM 32 KB)'],
+      ['C1, C2', '100 nF', '0603', 2, 'Desacoplamento'],
+      ['R1, R2', '10 kΩ', '0603', 2, 'Pull‑up dos CS']
+    ] };
     const pins = [
       ['GP0 / GP1', 'UART0 TX / RX', 'Debug (printf)'],
       ['GP2–GP5', 'BTN_UP, BTN_DOWN, BTN_LEFT, BTN_RIGHT', 'Entradas com pull‑up, ativas a baixo'],
@@ -430,15 +472,9 @@
     </table></div>
     <h2>Fases do projeto</h2>
     <ol class="steps">${phases.map(([t, d, ms]) => `<li><b>${t}</b><p style="margin:4px 0 6px">${d}</p><span class="mono" style="font-size:.75rem;color:var(--muted)">Módulos: ${ms.map(id => `<a href="#/m/${id}">${title(id)}</a>`).join(' · ')}</span></li>`).join('')}</ol>
-    <h2>Lista de materiais (BOM) da placa principal</h2>
-    <div class="tbl-wrap"><table><tr><th>Ref.</th><th>Componente</th><th>Encaps.</th><th>Qtd.</th><th>Função</th></tr>${bom.map(r => `<tr><td class="mono">${r[0]}</td><td><b>${r[1]}</b></td><td>${r[2]}</td><td>${r[3]}</td><td>${r[4]}</td></tr>`).join('')}</table></div>
-    <h3>Cartucho</h3>
-    <div class="tbl-wrap"><table><tr><th>Ref.</th><th>Componente</th><th>Encaps.</th><th>Qtd.</th><th>Função</th></tr>
-      <tr><td class="mono">U1</td><td><b>W25Q128JVSIQ</b></td><td>SOIC‑8</td><td>1</td><td>ROM do jogo (16 MB)</td></tr>
-      <tr><td class="mono">U2</td><td><b>FM25V02A</b></td><td>SOIC‑8</td><td>1</td><td>Saves (FRAM 32 KB)</td></tr>
-      <tr><td class="mono">C1, C2</td><td><b>100 nF</b></td><td>0603</td><td>2</td><td>Desacoplamento</td></tr>
-      <tr><td class="mono">R1, R2</td><td><b>10 kΩ</b></td><td>0603</td><td>2</td><td>Pull‑up dos CS</td></tr>
-    </table></div>
+    <h2>Lista de compras (BOM)</h2>
+    <p>Cada linha tem ligações de pesquisa às lojas, uma caixa "Já tenho" e um campo para o preço. Define quantas consolas e cartuchos queres e vê o total.</p>
+    <div data-shop></div>
     <h2>Pinout do RP2040</h2>
     <div class="tbl-wrap"><table><tr><th>GPIO</th><th>Sinal</th><th>Notas</th></tr>${pins.map(r => `<tr><td class="mono">${r[0]}</td><td class="mono">${r[1]}</td><td>${r[2]}</td></tr>`).join('')}</table></div>
     <h2>Checklist antes de encomendar a PCB</h2>
@@ -537,15 +573,29 @@
     else if (parts[0] === 'ferramentas') { pageTools(); active = 'ferramentas'; navKey = 'ferramentas'; }
     else if (parts[0] === 'componentes') { pageComponents(); active = 'componentes'; navKey = 'componentes'; }
     else if (parts[0] === 'glossario') { pageGlossary(); active = 'glossario'; navKey = 'glossario'; }
+    else if (parts[0] === 'certificado') { pageCert(); active = 'home'; navKey = 'home'; }
     else if (parts[0] === 'projeto') { pageProject(); active = 'projeto'; navKey = 'projeto'; }
     else pageHome();
     document.querySelectorAll('[data-nav]').forEach(a => a.classList.toggle('active', a.dataset.nav === navKey));
     renderSidebar(active);
-    window.mountTools(main); if (window.mountDiagrams) window.mountDiagrams(main);
+    window.mountTools(main); if (window.mountShop && window.__shop && main.querySelector('[data-shop]')) window.mountShop(main, window.__shop); if (window.mountDiagrams) window.mountDiagrams(main);
     addCopy();
     window.scrollTo(0, 0);
     const t = main.querySelector('h1'); document.title = (t ? t.textContent + ' — ' : '') + 'Consola Lab';
   }
   updateProgress();
   route(); syncBack();
+})();
+
+(function () {
+  /* PWA: só em http(s); falha em silêncio dentro de pré-visualizações em iframe */
+  try {
+    if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => {}); });
+  } catch (e) {}
+  let dp = null;
+  window.addEventListener('beforeinstallprompt', e => {
+    e.preventDefault(); dp = e;
+    const b = document.createElement('button'); b.className = 'btn primary'; b.textContent = 'Instalar app'; b.style.cssText = 'position:fixed;right:12px;bottom:calc(var(--bottom-h) + 12px);z-index:60';
+    b.addEventListener('click', () => { dp.prompt(); b.remove(); }); document.body.appendChild(b);
+  });
 })();
