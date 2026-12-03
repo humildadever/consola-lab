@@ -6,7 +6,7 @@
   /* ---------- Armazenamento seguro ---------- */
   const mem = {};
   const LS = (function(){ try { return window['local'+'Storage']; } catch(e) { return null; } })();
-  const store = { get(k, d) { try { const v = LS && LS.getItem('cl_' + k); return v == null ? (k in mem ? mem[k] : d) : JSON.parse(v); } catch (e) { return k in mem ? mem[k] : d; }}, set(k, v) { mem[k] = v; try { if (LS) LS.setItem('cl_' + k, JSON.stringify(v)); } catch (e) {} } };
+  const store = { get(k, d) { try { const v = LS && LS.getItem('cl_'+k); return v == null ? d : JSON.parse(v); } catch(e) { return d; } }, set(k, v) { try { LS && LS.setItem('cl_'+k, JSON.stringify(v)); } catch(e) {} } };
   let done = store.get('cl_done', {});
   let quizzes = store.get('cl_quiz', {});
   const saveDone = () => { store.set('cl_done', done); updateProgress(); syncMedals(false); };
@@ -96,7 +96,8 @@
       <div class="dlg-h"><b id="dlgT">Guardar o teu progresso</b><button class="drawer-close" type="button" data-x aria-label="Fechar"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
       <p class="dlg-p">Esta versão não guarda dados no navegador. Copia o código abaixo e guarda-o (nas notas, por exemplo). Quando voltares, cola-o aqui e carrega.</p>
       <textarea id="saveCode" readonly rows="3" spellcheck="false"></textarea>
-      <div class="dlg-row"><button class="btn" type="button" id="saveCopy">Copiar código</button></div>
+      <div class="dlg-row"><button class="btn" type="button" id="saveCopy">Copiar código</button><button class="btn" type="button" id="saveLink">Copiar ligação</button></div>
+      <p class="dlg-p">A ligação reabre o curso com o progresso já carregado. Guarda-a nos favoritos ou nas notas.</p>
       <p class="dlg-p"><b>Carregar progresso</b></p>
       <textarea id="loadCode" rows="3" placeholder="Cola aqui o código CL1-…" spellcheck="false"></textarea>
       <div class="dlg-row"><button class="btn" type="button" id="loadBtn">Carregar</button><span id="loadMsg" class="dlg-p" role="status"></span></div></div>`;
@@ -109,6 +110,11 @@
     $('#saveCopy').addEventListener('click', () => {
       const ta = $('#saveCode'); ta.select();
       try { navigator.clipboard.writeText(ta.value).then(() => { $('#saveCopy').textContent = 'Copiado'; }, () => { $('#saveCopy').textContent = 'Seleciona e copia'; }); } catch (e) { $('#saveCopy').textContent = 'Seleciona e copia'; }
+    });
+    $('#saveLink').addEventListener('click', () => {
+      const url = location.origin + location.pathname + '?p=' + encodeURIComponent(code);
+      const b = $('#saveLink');
+      try { navigator.clipboard.writeText(url).then(() => { b.textContent = 'Ligação copiada'; }, () => { $('#saveCode').value = url; $('#saveCode').select(); b.textContent = 'Copia a ligação acima'; }); } catch (e) { $('#saveCode').value = url; $('#saveCode').select(); b.textContent = 'Copia a ligação acima'; }
     });
     $('#loadBtn').addEventListener('click', () => {
       const msg = $('#loadMsg');
@@ -149,6 +155,7 @@
         <a class="side-link ${active === 'componentes' ? 'active' : ''}" href="#/componentes"><span class="pad"></span><span>Biblioteca de componentes</span></a>
         <a class="side-link ${active === 'ficheiros' ? 'active' : ''}" href="#/ficheiros"><span class="pad"></span><span>Ficheiros prontos</span></a>
         <a class="side-link ${active === 'variantes' ? 'active' : ''}" href="#/variantes"><span class="pad"></span><span>Variantes do projeto</span></a>
+        <a class="side-link ${active === 'fontes' ? 'active' : ''}" href="#/fontes"><span class="pad"></span><span>Fontes e verificação</span></a>
         <a class="side-link ${active === 'glossario' ? 'active' : ''}" href="#/glossario"><span class="pad"></span><span>Glossário</span></a>
       </div>`;
   }
@@ -324,6 +331,7 @@
     window.COMPONENTS.forEach(c => ix.push({ k: 'Componente', t: c.n, s: c.d, body: [c.use, c.v, c.pkg, c.cat].join(' '), q: c.n, href: '/componentes' }));
     window.GLOSSARY.forEach(g => ix.push({ k: 'Glossário', t: g.t, s: g.d, body: '', q: g.t, href: '/glossario' }));
     ix.push({ k: 'Página', t: 'Ficheiros prontos: KiCad e firmware', s: 'Descarrega o projeto KiCad, a lista de materiais e o firmware base.', body: 'download zip kicad firmware bom pinout cartucho', href: '/ficheiros' });
+    ix.push({ k: 'Página', t: 'Fontes e verificação', s: 'Fichas técnicas conferidas e o que ainda não foi verificado.', body: 'datasheet ficha tecnica fonte verificacao', href: '/fontes' });
     ix.push({ k: 'Página', t: 'Variantes do projeto', s: 'ESP32-S3, STM32 e ecrã maior: comparação e calculadora.', body: 'esp32 stm32 ecra maior psram', href: '/variantes' });
     ix.forEach(e => { e.nt = norm(e.t); e.ns = norm(e.s); e.nb = norm(e.body); });
     return ix;
@@ -467,7 +475,7 @@
       <tr><th>Bloco</th><th>Escolha</th></tr>
       <tr><td>CPU</td><td>RP2040, 2× Cortex‑M0+ a 133 MHz, 264 KB SRAM</td></tr>
       <tr><td>Firmware</td><td>16 MB QSPI (W25Q128)</td></tr>
-      <tr><td>Ecrã</td><td>2,4" IPS 320×240, ST7789, SPI 62,5 MHz</td></tr>
+      <tr><td>Ecrã</td><td>2,4" IPS 320×240, ST7789, SPI até 62,5 MHz (confirma a versão do controlador)</td></tr>
       <tr><td>Áudio</td><td>PWM 8 bits a 22 050 Hz → PAM8302 → altifalante 8 Ω</td></tr>
       <tr><td>Input</td><td>Cruz + A, B, Start, Select (8 botões), vibração</td></tr>
       <tr><td>Cartucho</td><td>SPI: flash W25Q128 (jogo) + FRAM 32 KB (saves), conector de borda de 10 contactos</td></tr>
@@ -583,7 +591,7 @@
     };
     main.innerHTML = `<div class="eyebrow">Projeto final</div><h1 style="margin-top:8px;font-size:var(--text-xl)">Ficheiros prontos</h1>
     <p class="lead" style="margin-top:10px">Um projeto KiCad de partida para a PIXEL‑1 e o firmware base com testes. Usa‑os para treinar o fluxo completo.</p>
-    <div class="callout warn"><b class="t">O que está testado e o que não está</b><p>O núcleo CHIP‑8, o formato de cartucho e o CRC32 foram compilados e testados no PC. O código de hardware para o RP2040 e os ficheiros KiCad foram escritos de acordo com a documentação, mas não os corri numa placa nem os abri no KiCad. Trata‑os como esqueletos a ajustar.</p></div>
+    <div class="callout warn"><b class="t">O que está testado e o que não está</b><p>O núcleo CHIP‑8, o formato de cartucho e o CRC32 foram compilados e testados no PC. A cada alteração, o repositório no GitHub compila o firmware com o Pico SDK 2.1.1 e confirma que os ficheiros KiCad são lidos sem erros. Isso prova que compila, não que funciona: o firmware nunca correu numa placa e os ficheiros nunca foram abertos no KiCad. Trata‑os como esqueletos a ajustar.</p></div>
     ${group('Projeto KiCad', 'kicad/', 'pixel1-kicad.zip', 'Esquema hierárquico, placa de 4 camadas, regras de pistas, lista de materiais e pinout.')}
     ${group('Firmware base', 'firmware/', 'pixel1-firmware.zip', 'Emulador CHIP‑8, formato de cartucho PXL1, ferramentas e testes. Segue o módulo <a href="#/m/emulador">Firmware de emulador</a>.')}
     ${footer}`;
@@ -593,7 +601,7 @@
   function pageVariants() {
     main.innerHTML = `<div class="eyebrow">Projeto final</div><h1 style="margin-top:8px;font-size:var(--text-xl)">Variantes da PIXEL‑1</h1>
     <p class="lead" style="margin-top:10px">A PIXEL‑1 usa o RP2040 e um ecrã de 2,4". Estas variantes mudam o microcontrolador ou o ecrã, cada uma com os seus compromissos.</p>
-    <div class="callout"><b class="t">Valores orientativos</b><p>Os números vêm das fichas técnicas dos fabricantes, de memória do curso. Confirma sempre na ficha técnica da versão exata que vais comprar.</p></div>
+    <div class="callout"><b class="t">Valores orientativos</b><p>Os valores principais foram conferidos nas fichas técnicas (ver <a href="#/fontes">Fontes e verificação</a>). Confirma sempre na ficha técnica da versão exata que vais comprar.</p></div>
     <div class="tbl-wrap"><table>
     <tr><th></th><th>RP2040 (base)</th><th>ESP32‑S3</th><th>STM32F405</th></tr>
     <tr><td>Núcleo</td><td>2× Cortex‑M0+ até 133 MHz</td><td>2× Xtensa LX7 até 240 MHz</td><td>Cortex‑M4F até 168 MHz</td></tr>
@@ -612,7 +620,7 @@
     </ul>
     <h2>STM32F405</h2>
     <ul>
-    <li>Tem unidade de vírgula flutuante e interface de memória externa (FSMC) para ecrãs paralelos, mas a RAM é menor do que a do RP2040 em termos úteis para framebuffer.</li>
+    <li>Tem unidade de vírgula flutuante e interface de memória externa (FSMC, nos encapsulamentos maiores) para ecrãs paralelos, mas a RAM do sistema (192 KB, incluindo 64 KB de memória CCM, segundo a ficha técnica da ST) é menor do que a do RP2040.</li>
     <li>Precisa de cristal, de todos os pinos de alimentação desacoplados e dos condensadores dos pinos VCAP (consulta o esquema de referência).</li>
     <li>Arranque por DFU através do USB com o pino BOOT0 a nível alto, o que substitui o botão BOOTSEL do RP2040.</li>
     <li>Programa‑se em C com STM32CubeIDE ou CMake; o núcleo CHIP‑8 do pacote de firmware compila sem alterações, só mudas a camada de hardware.</li>
@@ -630,6 +638,34 @@
     ${footer}`;
   }
 
+  /* ---------- Fontes ---------- */
+  function pageSources() {
+    const ok = [
+      ['RP2040', '2 núcleos Cortex‑M0+ até 133 MHz, 264 kB de SRAM, QFN‑56 7×7 mm, até 16 MB de flash QSPI', 'Raspberry Pi', 'https://pip-assets.raspberrypi.com/categories/814-rp2040/documents/RP-008371-DS-1-rp2040-datasheet.pdf'],
+      ['MCP73831', 'Corrente de carga = 1000 / R_PROG (kΩ) mA; gama 15 a 500 mA; 2 kΩ dá cerca de 505 mA típicos', 'Microchip', 'https://www.mouser.com/pdfDocs/MCP73831_Datasheet.pdf'],
+      ['ESP32‑S3', '2 núcleos Xtensa LX7 até 240 MHz, 512 KB de SRAM; pinos de arranque GPIO0, 3, 45 e 46; GPIO33 a 37 ocupados em variantes com PSRAM octal', 'Espressif', 'https://documentation.espressif.com/esp32-s3_datasheet_en.pdf'],
+      ['STM32F405', 'Cortex‑M4F até 168 MHz, até 1 MB de flash, 192 KB de SRAM (incluindo 64 KB de CCM), dois condensadores de 2,2 µF em VCAP_1 e VCAP_2', 'STMicroelectronics', 'https://www.st.com/resource/en/datasheet/DM00037051.pdf'],
+      ['AP2112K‑3.3', 'LDO de 3,3 V, 600 mA mínimos, queda típica de 250 mV a 600 mA, SOT‑25', 'Diodes Inc.', 'https://cdn.sparkfun.com/assets/1/7/c/5/f/AP2112_Datasheet.pdf'],
+      ['PAM8302A', 'Amplificador classe D mono, 2,5 W a 10 % THD em 4 Ω com 5 V; alimentação de 2 a 5,5 V; SO‑8 (sufixo AD)', 'Diodes Inc.', 'https://www.diodes.com/assets/Datasheets/PAM8302A.pdf'],
+      ['W25Q128JV', '128 Mbit (16 MB), SPI até 133 MHz, SOIC‑8 de 208 mil (W25Q128JVSIQ)', 'Winbond', 'https://www.winbond.com/resource-files/w25q128jv%20revf%2003272018%20plus.pdf'],
+      ['FM25V02A', 'F‑RAM de 256 Kbit (32K × 8), SPI até 40 MHz, 2,0 a 3,6 V, SOIC‑8', 'Infineon (Cypress)', 'https://www.mouser.com/datasheet/3/70/1/infineon_fm25v02a_256_kbit_32k_8_serial_spi_f_ram_datasheet_en.pdf'],
+      ['ST7789V / V2 / V3', 'Ciclo de relógio de escrita SPI: 66 ns no ST7789V (cerca de 15 MHz) e 16 ns no V2 e V3 (62,5 MHz)', 'Sitronix', 'https://www.elecrow.com/download/Driver_IC_Datasheet_ST7789V_SPEC_V1.2.pdf']
+    ];
+    const no = ['USBLC6‑2SC6 (proteção ESD do USB)', 'AO3400A e AO3401A (MOSFETs)', 'Díodos SS14 e BAT54', 'Cristal de 12 MHz e condensadores de carga', 'Arranque DFU do STM32 através de BOOT0', 'Disponibilidade da FSMC em cada encapsulamento do STM32F405', 'Referências de encapsulamento e pinos dos conectores e do ecrã'];
+    main.innerHTML = `<div class="eyebrow">Projeto final</div><h1 style="margin-top:8px;font-size:var(--text-xl)">Fontes e verificação</h1>
+    <p class="lead" style="margin-top:10px">Cada valor abaixo foi conferido numa ficha técnica do fabricante durante a revisão do curso. Os restantes continuam por verificar e estão listados no fim.</p>
+    <div class="tbl-wrap"><table><tr><th>Componente</th><th>O que foi conferido</th><th>Fonte</th></tr>
+    ${ok.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td><td><a href="${r[3]}" target="_blank" rel="noopener">${r[2]}</a></td></tr>`).join('')}</table></div>
+    <h2>Correções desta revisão</h2>
+    <ul><li>O ecrã ST7789: a velocidade de 62,5 MHz só vale para o V2 e o V3. O ST7789V original pede ciclos de 66 ns, cerca de 15 MHz. A calculadora e os módulos foram atualizados.</li></ul>
+    <h2>Ainda por verificar</h2>
+    <div class="callout"><b class="t">Confirma antes de comprar</b><p>Estes pontos foram escritos de memória e não foram comparados com a ficha técnica nesta revisão:</p></div>
+    <ul>${no.map(x => `<li>${x}</li>`).join('')}</ul>
+    <p>Os preços nunca são fornecidos pelo curso: consulta sempre o fornecedor.</p>
+    <p><a class="btn" href="#/variantes">Variantes do projeto</a> <a class="btn" href="#/projeto">Projeto final</a></p>
+    ${footer}`;
+  }
+
   function route() {
     const h = current;
     const parts = h.split('/').filter(Boolean);
@@ -641,6 +677,7 @@
     else if (parts[0] === 'glossario') { pageGlossary(); active = 'glossario'; navKey = 'glossario'; }
     else if (parts[0] === 'ficheiros') { pageFiles(); active = 'ficheiros'; navKey = 'projeto'; }
     else if (parts[0] === 'variantes') { pageVariants(); active = 'variantes'; navKey = 'projeto'; }
+    else if (parts[0] === 'fontes') { pageSources(); active = 'fontes'; navKey = 'projeto'; }
     else if (parts[0] === 'certificado') { pageCert(); active = 'home'; navKey = 'home'; }
     else if (parts[0] === 'projeto') { pageProject(); active = 'projeto'; navKey = 'projeto'; }
     else pageHome();
@@ -651,6 +688,18 @@
     window.scrollTo(0, 0);
     const t = main.querySelector('h1'); document.title = (t ? t.textContent + ' — ' : '') + 'Consola Lab';
   }
+  try {
+    const pc = new URLSearchParams(location.search).get('p');
+    if (pc) {
+      const o = dec(pc);
+      if (o && typeof o.d === 'object') {
+        done = o.d || {}; quizzes = o.q || {}; earnedSet = new Set(medals().filter(m => m.earned).map(m => m.id));
+        store.set('cl_done', done); store.set('cl_quiz', quizzes);
+        if (o.t === 'light' || o.t === 'dark') { theme = o.t; root.setAttribute('data-theme', theme); store.set('cl_theme', theme); }
+      }
+      history.replaceState(null, '', location.pathname + location.hash);
+    }
+  } catch (e) {}
   updateProgress();
   route(); syncBack();
 })();

@@ -35,7 +35,7 @@ window.COMPONENTS = [
   { n: '74HC138', cat: 'Lógica', pkg: 'SOIC‑16', v: '2–6 V', d: 'Descodificador 3‑para‑8 linhas, saídas ativas a baixo.', use: 'Descodificação de endereços em cartuchos e consolas retro.', ico: 'soic' },
   { n: '74LVC245 / TXS0108E', cat: 'Lógica', pkg: 'TSSOP‑20', v: '1,65–5,5 V', d: 'Buffer/conversor de nível entre 3,3 V e 5 V.', use: 'Ligar cartuchos e comandos de 5 V ao RP2040.', ico: 'soic' },
   // Periféricos
-  { n: 'Ecrã ST7789 2,0–2,4"', cat: 'Periféricos', pkg: 'Módulo / FPC', v: '240×240 ou 320×240, SPI 62,5 MHz', d: 'IPS com controlador e RAM interna. RGB565.', use: 'Ecrã da PIXEL‑1.', ico: 'lcd' },
+  { n: 'Ecrã ST7789 2,0–2,4"', cat: 'Periféricos', pkg: 'Módulo / FPC', v: '240×240 ou 320×240, SPI até 62,5 MHz (V2/V3); o ST7789V original ~15 MHz', d: 'IPS com controlador e RAM interna. RGB565.', use: 'Ecrã da PIXEL‑1.', ico: 'lcd' },
   { n: 'ILI9341 2,4–2,8"', cat: 'Periféricos', pkg: 'Módulo', v: '320×240, SPI ou paralelo 8080', d: 'TFT clássico e muito documentado.', use: 'Alternativa ao ST7789.', ico: 'lcd' },
   { n: 'SSD1306 OLED', cat: 'Periféricos', pkg: 'Módulo 0,96"', v: '128×64 mono, I2C/SPI', d: '1 bpp, contraste excelente, baixíssimo consumo.', use: 'Consolas minimalistas tipo Arduboy.', ico: 'lcd' },
   { n: 'PAM8302A', cat: 'Periféricos', pkg: 'MSOP‑8', v: '2,5 W classe D mono', d: 'Amplificador de entrada analógica com shutdown.', use: 'Áudio por PWM.', ico: 'soic' },

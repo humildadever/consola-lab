@@ -239,7 +239,7 @@ M({
 <tr><td>RST</td><td>Reset</td><td>GP20</td></tr>
 <tr><td>BL</td><td>Retroiluminação (PWM via MOSFET)</td><td>GP21</td></tr>
 </table></div>
-<p>A 62,5 MHz, um frame de 320×240×16 bits demora ~20 ms → ~50 FPS no máximo. Truques para chegar aos 60: atualizar só as zonas alteradas ("dirty rectangles"), usar 240×240, ou usar a interface paralela 8080 de 8 bits com PIO.</p>
+<p>A 62,5 MHz, um frame de 320×240×16 bits demora ~20 ms → ~50 FPS no máximo. Atenção: segundo as fichas técnicas da Sitronix, o ST7789V original pede um ciclo de relógio de escrita de 66 ns (cerca de 15 MHz, ~12 FPS), enquanto o ST7789V2 e o V3 aceitam 16 ns (62,5 MHz). Confirma a versão do controlador do teu módulo. Truques para chegar aos 60: atualizar só as zonas alteradas ("dirty rectangles"), usar 240×240, ou usar a interface paralela 8080 de 8 bits com PIO.</p>
 <h2>VGA, composite e HDMI</h2>
 <ul>
 <li><b>VGA:</b> 640×480 a 60 Hz precisa de um relógio de pixel de 25,175 MHz, sinais HSYNC/VSYNC e três sinais analógicos R/G/B (0–0,7 V). Com o PIO do RP2040 e uma "DAC de resistências" (rede R‑2R) consegues VGA com poucos componentes — a biblioteca PicoDVI e os exemplos "pico‑playground" mostram como.</li>

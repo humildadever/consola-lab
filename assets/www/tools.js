@@ -189,7 +189,7 @@
         <label class="f">Resolução<select data-k="res"><option value="320x240">320×240</option><option value="240x240">240×240</option><option value="160x144">160×144 (Game Boy)</option><option value="256x240">256×240 (NES)</option><option value="128x64">128×64 OLED</option></select></label>
         <label class="f">Bits por pixel<select data-k="bpp"><option value="16">16 (RGB565)</option><option value="8">8 (paleta)</option><option value="4">4</option><option value="2">2</option><option value="1">1</option></select></label>
         <label class="f">Buffers<select data-k="nb"><option value="1">1</option><option value="2">2 (duplo)</option></select></label>
-        <label class="f">SPI (MHz)<input data-k="spi" inputmode="decimal" value="62.5"></label>
+        <label class="f">SPI (MHz) — ST7789V2/V3 até 62,5; ST7789V ~15<input data-k="spi" inputmode="decimal" value="62.5"></label>
         <label class="f">RAM do MCU (KB)<input data-k="ram" inputmode="numeric" value="264"></label>
       </div><div class="result" aria-live="polite"></div>`;
       const run = () => {
@@ -522,7 +522,7 @@
     tag: 'Projeto', title: 'Calculadora de variantes', desc: 'O ecrã cabe na RAM do microcontrolador? Quantos FPS dá o barramento?',
     mount(el) {
       const MCU = { rp2040: ['RP2040', 264], esp32s3: ['ESP32-S3 (só SRAM interna)', 512], esp32s3p: ['ESP32-S3 com PSRAM de 8 MB', 8192], stm32f4: ['STM32F405', 192], stm32h7: ['STM32H743', 1024] };
-      const LCD = { st7789: ['2,4" ST7789 320×240, SPI', 320, 240, 16, 1, 62.5], ili9488: ['3,5" ILI9488 480×320, SPI (24 bits/pixel no fio)', 480, 320, 24, 1, 40], par16: ['3,5" 480×320, paralelo 16 bits (8080)', 480, 320, 16, 16, 20], rgb: ['4,3" 480×272, RGB paralelo', 480, 272, 16, 16, 9] };
+      const LCD = { st7789: ['2,4" ST7789V2/V3 320×240, SPI (o ST7789V original só ~15 MHz)', 320, 240, 16, 1, 62.5], ili9488: ['3,5" ILI9488 480×320, SPI (24 bits/pixel no fio)', 480, 320, 24, 1, 40], par16: ['3,5" 480×320, paralelo 16 bits (8080)', 480, 320, 16, 16, 20], rgb: ['4,3" 480×272, RGB paralelo', 480, 272, 16, 16, 9] };
       el.innerHTML = `<h3>Calculadora de variantes</h3><div class="fields">
         <label class="f">Microcontrolador<select data-k="m">${Object.entries(MCU).map(([k, v]) => `<option value="${k}">${v[0]}</option>`).join('')}</select></label>
         <label class="f">Ecrã<select data-k="l">${Object.entries(LCD).map(([k, v]) => `<option value="${k}">${v[0]}</option>`).join('')}</select></label>
