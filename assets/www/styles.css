@@ -385,3 +385,24 @@ figure.diagram svg{min-width:540px;max-width:none;width:100%}
 .fdet summary{display:grid;gap:2px;padding:12px 14px;cursor:pointer;min-height:44px}
 .fdet summary small{color:var(--muted)}
 .fdet pre{margin:0;border-radius:0;max-height:420px;overflow:auto}
+
+/* Tutor Volta */
+.tutor-fab{position:fixed;right:12px;bottom:calc(var(--bottom-h) + 12px + env(safe-area-inset-bottom));z-index:55;width:56px;height:56px;padding:5px;border-radius:50%;border:2px solid var(--copper);background:var(--surface);color:var(--copper);cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.35)}
+.tutor-fab svg{width:100%;height:100%;display:block}
+.tutor-fab .tv-eyes{transform-origin:32px 31px;animation:tvblink 5s infinite}
+.tutor-fab.talk{animation:tvbounce 1.6s ease-in-out infinite}
+.tutor-dot{position:absolute;top:-2px;right:-2px;width:14px;height:14px;border-radius:50%;background:var(--ok);border:2px solid var(--bg)}
+.tutor-box{position:fixed;right:12px;bottom:calc(var(--bottom-h) + 78px + env(safe-area-inset-bottom));z-index:56;width:min(320px,calc(100vw - 24px));background:var(--surface);border:1px solid var(--line2);border-radius:var(--r);padding:12px 14px;box-shadow:0 8px 28px rgba(0,0,0,.4)}
+.tutor-box[hidden],.tutor-fab[hidden],.tutor-dot[hidden]{display:none}
+.tutor-head{display:flex;align-items:baseline;gap:8px}
+.tutor-name{font-family:var(--font-display);font-weight:800;color:var(--copper2)}
+.tutor-role{font-size:var(--text-xs);color:var(--muted);flex:1}
+.tutor-x{background:none;border:0;color:var(--muted);font-size:22px;line-height:1;min-width:44px;min-height:44px;margin:-10px -10px -10px 0;cursor:pointer}
+.tutor-msg{margin:6px 0 10px;font-size:var(--text-sm);line-height:1.5;color:var(--text)}
+.tutor-act{display:flex;flex-wrap:wrap;gap:8px}
+.tutor-act .btn{font-size:var(--text-sm);min-height:40px}
+.tutor-mute{margin-top:8px;background:none;border:0;color:var(--faint);font-size:var(--text-xs);text-decoration:underline;cursor:pointer;min-height:32px;padding:0}
+.tutor-back{position:fixed;right:12px;bottom:calc(var(--bottom-h) + 12px + env(safe-area-inset-bottom));z-index:55;background:var(--surface);color:var(--muted);border:1px solid var(--line2);border-radius:20px;padding:8px 12px;font-size:var(--text-xs);cursor:pointer;min-height:36px}
+@keyframes tvblink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}
+@keyframes tvbounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+@media (prefers-reduced-motion:reduce){.tutor-fab .tv-eyes,.tutor-fab.talk{animation:none}}

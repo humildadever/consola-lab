@@ -9,7 +9,8 @@
   const store = { get(k, d) { try { const v = LS.getItem('cl_'+k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } }, set(k, v) { try { LS.setItem('cl_'+k, JSON.stringify(v)); } catch (e) {} } };
   let done = store.get('cl_done', {});
   let quizzes = store.get('cl_quiz', {});
-  const saveDone = () => { store.set('cl_done', done); updateProgress(); syncMedals(false); };
+  window.__cl = { done: () => done, mods: MODS, store };
+  const saveDone = () => { store.set('cl_done', done); updateProgress(); syncMedals(false); if (window.tutorUpdate) window.tutorUpdate(); };
 
 
   /* ---------- Medalhas ---------- */
@@ -693,6 +694,7 @@
     window.mountTools(main); if (window.mountShop && window.__shop && main.querySelector('[data-shop]')) window.mountShop(main, window.__shop); if (window.mountDiagrams) window.mountDiagrams(main);
     addCopy();
     window.scrollTo(0, 0);
+    if (window.tutorUpdate) window.tutorUpdate({ page: parts[0] === 'm' ? 'm' : (parts[0] || 'home'), id: parts[0] === 'm' ? parts[1] : null });
     const t = main.querySelector('h1'); document.title = (t ? t.textContent + ' — ' : '') + 'Consola Lab';
   }
   try {
@@ -719,7 +721,7 @@
   let dp = null;
   window.addEventListener('beforeinstallprompt', e => {
     e.preventDefault(); dp = e;
-    const b = document.createElement('button'); b.className = 'btn primary'; b.textContent = 'Instalar app'; b.style.cssText = 'position:fixed;right:12px;bottom:calc(var(--bottom-h) + 12px);z-index:60';
+    const b = document.createElement('button'); b.className = 'btn primary'; b.textContent = 'Instalar app'; b.style.cssText = 'position:fixed;left:12px;bottom:calc(var(--bottom-h) + 12px);z-index:60';
     b.addEventListener('click', () => { dp.prompt(); b.remove(); }); document.body.appendChild(b);
   });
 })();
