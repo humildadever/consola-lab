@@ -38,7 +38,7 @@ window.COMPONENTS = [
   { n: 'Ecrã ST7789 2,0–2,4"', cat: 'Periféricos', pkg: 'Módulo / FPC', v: '240×240 ou 320×240, SPI até 62,5 MHz (V2/V3); o ST7789V original ~15 MHz', d: 'IPS com controlador e RAM interna. RGB565.', use: 'Ecrã da PIXEL‑1.', ico: 'lcd' },
   { n: 'ILI9341 2,4–2,8"', cat: 'Periféricos', pkg: 'Módulo', v: '320×240, SPI ou paralelo 8080', d: 'TFT clássico e muito documentado.', use: 'Alternativa ao ST7789.', ico: 'lcd' },
   { n: 'SSD1306 OLED', cat: 'Periféricos', pkg: 'Módulo 0,96"', v: '128×64 mono, I2C/SPI', d: '1 bpp, contraste excelente, baixíssimo consumo.', use: 'Consolas minimalistas tipo Arduboy.', ico: 'lcd' },
-  { n: 'PAM8302A', cat: 'Periféricos', pkg: 'MSOP‑8', v: '2,5 W classe D mono', d: 'Amplificador de entrada analógica com shutdown.', use: 'Áudio por PWM.', ico: 'soic' },
+  { n: 'PAM8302A', cat: 'Periféricos', pkg: 'MSOP‑8 / SO‑8', v: '2,5 W classe D mono', d: 'Amplificador de entrada analógica com shutdown.', use: 'Áudio por PWM.', ico: 'soic' },
   { n: 'MAX98357A', cat: 'Periféricos', pkg: 'TQFN‑16', v: 'I2S → 3,2 W classe D', d: 'DAC + amplificador num só chip. Sem filtro de saída.', use: 'Áudio de alta qualidade.', ico: 'qfn' },
   { n: 'Altifalante 8 Ω', cat: 'Periféricos', pkg: '15–28 mm', v: '0,5–1 W', d: 'Precisa de caixa acústica fechada para ter graves.', use: 'Saída de som.', ico: 'spk' },
   { n: 'Motor de vibração ERM', cat: 'Periféricos', pkg: 'Moeda 10 mm', v: '3 V, ~80 mA', d: 'Motor com massa excêntrica. Díodo de roda livre obrigatório.', use: 'Feedback háptico.', ico: 'spk' },
