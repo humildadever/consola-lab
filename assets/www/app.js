@@ -662,8 +662,8 @@
     const no = ['Díodo BAT54 (já não é usado no esquema; o projeto usa SS14)', 'Pinos e dimensões dos módulos de ecrã e dos conectores: variam de módulo para módulo, confirma na folha do que comprares', 'Referências exatas de fabricante dos condensadores, resistências e conectores (a lista de materiais indica só valor e encapsulamento)'];
     main.innerHTML = `<div class="eyebrow">Projeto final</div><h1 style="margin-top:8px;font-size:var(--text-xl)">Fontes e verificação</h1>
     <p class="lead" style="margin-top:10px">Cada valor abaixo foi conferido numa ficha técnica ou nota de aplicação do fabricante durante a revisão do curso. O que continua por verificar está listado no fim.</p>
-    <div class="tbl-wrap"><table><tr><th>Componente</th><th>O que foi conferido</th><th>Fonte</th></tr>
-    ${ok.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td><td><a href="${r[3]}" target="_blank" rel="noopener">${r[2]}</a></td></tr>`).join('')}</table></div>
+    <div class="tbl-wrap"><table class="tbl-cards"><tr><th>Componente</th><th>O que foi conferido</th><th>Fonte</th></tr>
+    ${ok.map(r => `<tr><td data-l="Componente">${r[0]}</td><td data-l="Conferido">${r[1]}</td><td data-l="Fonte"><a href="${r[3]}" target="_blank" rel="noopener">${r[2]}</a></td></tr>`).join('')}</table></div>
     <h2>Correções desta revisão</h2>
     <ul><li>O ecrã ST7789: a velocidade de 62,5 MHz só vale para o V2 e o V3. O ST7789V original pede ciclos de 66 ns, cerca de 15 MHz. A calculadora e os módulos foram atualizados.</li><li>Díodo Schottky: a queda de "cerca de 0,3 V" só vale com correntes baixas. A 1 A as fichas indicam até 0,5 V ou mais, conforme o fabricante.</li><li>FSMC do STM32F405: não está completa em todos os encapsulamentos, só nos de 144 pinos ou mais.</li></ul>
     <h2>Ainda por verificar</h2>

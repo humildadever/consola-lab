@@ -406,3 +406,12 @@ figure.diagram svg{min-width:540px;max-width:none;width:100%}
 @keyframes tvblink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}
 @keyframes tvbounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
 @media (prefers-reduced-motion:reduce){.tutor-fab .tv-eyes,.tutor-fab.talk{animation:none}}
+
+@media (max-width:640px){
+  .tbl-cards,.tbl-cards tbody{display:block;width:100%}
+  .tbl-cards tr:first-child{display:none}
+  .tbl-cards tr{display:block;margin:0 0 10px;padding:10px 12px;border:1px solid var(--line);border-radius:var(--r);background:var(--surface)}
+  .tbl-cards td{display:block;padding:3px 0;border:0;min-width:0;overflow-wrap:anywhere}
+  .tbl-cards td:first-child{font-weight:700;color:var(--copper2)}
+  .tbl-cards td[data-l]:not(:first-child)::before{content:attr(data-l) ": ";font-size:var(--text-xs);color:var(--muted)}
+}
