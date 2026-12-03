@@ -80,6 +80,7 @@ M({
 <li><b>Acabamento</b>: HASL (estanho, barato), ENIG (níquel‑ouro, plano — ideal para QFN e pads de botões), <b>ouro duro</b> (contactos de cartucho com muitas inserções).</li>
 </ul>
 <h2>2 ou 4 camadas?</h2>
+<div data-tool="stackup"></div>
 <div class="tbl-wrap"><table>
 <tr><th></th><th>2 camadas</th><th>4 camadas</th></tr>
 <tr><td>Custo</td><td>Mais barato</td><td>Hoje em dia ligeiramente mais caro nos fabricantes asiáticos</td></tr>
@@ -344,6 +345,7 @@ M({
   body: `
 <p>O 6502 da NES só tinha 32 KB de espaço para a ROM do jogo ($8000–$FFFF). Mas jogos como Super Mario Bros. 3 tinham 384 KB. A solução: o <b>mapper</b>, um chip no cartucho que troca qual "página" (banco) da ROM está visível numa janela do mapa de memória.</p>
 <div data-tool="bank"></div>
+<div data-tool="mappers"></div>
 <h2>Como funciona</h2>
 <div data-diagram="bank"></div>
 <ol>

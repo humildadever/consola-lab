@@ -94,6 +94,7 @@ M({
 R = (3,3 − 2,0) ÷ 0,010 = 130 Ω  → usa o valor comercial seguinte: 150 Ω
 P = (1,3 V) × 0,010 A = 13 mW    → uma 1/10 W (0402/0603) chega</code></pre>
 <div data-tool="led"></div>
+<div data-tool="circuito"></div>
 <h2>Série e paralelo</h2>
 <ul>
 <li><b>Série:</b> as resistências somam-se: <code>Rt = R1 + R2</code>. A corrente é igual em todas.</li>

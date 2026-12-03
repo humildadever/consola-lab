@@ -367,6 +367,95 @@
     }
   };
 
+  /* ===== Fase 2: novos simuladores ===== */
+  T.circuito = {
+    tag: 'Eletricidade', title: 'Simulador de circuitos', desc: 'Série, paralelo e divisor de tensão com tensões e correntes.',
+    mount(el) {
+      el.innerHTML = `<h3>Simulador: resistências em série, paralelo e divisor</h3>
+      <div class="fields">
+        <label class="f">Circuito<select data-k="m"><option value="s">Série</option><option value="p">Paralelo</option><option value="d">Divisor de tensão</option></select></label>
+        <label class="f">Fonte (V)<input data-k="v" inputmode="decimal" value="3.3"></label>
+        <label class="f">R1 (Ω)<input data-k="r1" inputmode="decimal" value="1000"></label>
+        <label class="f">R2 (Ω)<input data-k="r2" inputmode="decimal" value="2200"></label>
+        <label class="f" data-w="load">Carga no divisor (Ω, 0 = sem)<input data-k="rl" inputmode="decimal" value="0"></label>
+      </div><div data-s class="sim-svg"></div><div class="result" aria-live="polite"></div>`;
+      const g = k => num($(`[data-k=${k}]`, el).value);
+      const box = (x, y, w, h, l) => `<rect class="svg-box" x="${x}" y="${y}" width="${w}" height="${h}" rx="5"/><text class="svg-m" x="${x + w / 2}" y="${y + h / 2 + 4}" text-anchor="middle">${l}</text>`;
+      const run = () => {
+        const m = $('[data-k=m]', el).value, V = g('v'), r1 = g('r1'), r2 = g('r2'), rl = g('rl');
+        $('[data-w=load]', el).style.display = m === 'd' ? '' : 'none';
+        if (!(V > 0 && r1 > 0 && r2 > 0)) { $('.result', el).innerHTML = '<span style="color:var(--bad)">Usa valores maiores que zero.</span>'; return; }
+        let svg = '', out = '';
+        if (m === 's') {
+          const R = r1 + r2, I = V / R, v1 = I * r1, v2 = I * r2;
+          svg = `<path class="svg-cu" d="M60 70H110M230 70H300M420 70H560V120H60V70"/>${box(110, 56, 120, 28, 'R1 ' + eng(r1, 'Ω'))}${box(300, 56, 120, 28, 'R2 ' + eng(r2, 'Ω'))}<text class="svg-t" x="30" y="100">${fmt(V)} V</text>`;
+          out = `Resistência total = <b>${eng(R, 'Ω')}</b> · Corrente (igual em ambas) = <b>${eng(I, 'A')}</b><br>V em R1 = ${fmt(v1, 3)} V · V em R2 = ${fmt(v2, 3)} V · Potência total = ${eng(V * I, 'W')}`;
+        } else if (m === 'p') {
+          const R = r1 * r2 / (r1 + r2), i1 = V / r1, i2 = V / r2;
+          svg = `<path class="svg-cu" d="M60 30H100M220 30H400M100 110H220M60 110H100M220 110H400M80 30V110M400 30V110"/>${box(100, 16, 120, 28, 'R1 ' + eng(r1, 'Ω'))}${box(100, 96, 120, 28, 'R2 ' + eng(r2, 'Ω'))}<text class="svg-t" x="430" y="75">${fmt(V)} V</text>`;
+          out = `Resistência total = <b>${eng(R, 'Ω')}</b> (sempre menor que a menor das duas)<br>I em R1 = ${eng(i1, 'A')} · I em R2 = ${eng(i2, 'A')} · Corrente total = <b>${eng(i1 + i2, 'A')}</b> · Potência total = ${eng(V * (i1 + i2), 'W')}`;
+        } else {
+          const r2e = rl > 0 ? r2 * rl / (r2 + rl) : r2, vo = V * r2e / (r1 + r2e), vo0 = V * r2 / (r1 + r2), I = V / (r1 + r2e);
+          svg = `<text class="svg-t" x="150" y="14">${fmt(V)} V</text><path class="svg-cu" d="M150 20V30M150 58V88M150 116V140"/><circle cx="150" cy="88" r="3" class="svg-cuf"/><path class="svg-cu" d="M150 88H260"/>${box(120, 30, 60, 28, 'R1')}${box(120, 116, 60, 24, 'R2')}<text class="svg-t" x="270" y="92">Vout = ${fmt(vo, 3)} V</text>`;
+          out = `Vout = <b>${fmt(vo, 3)} V</b> · Corrente = ${eng(I, 'A')}` + (rl > 0 ? `<br>Sem carga seria ${fmt(vo0, 3)} V: a carga puxa a saída para baixo (R2 ∥ carga = ${eng(r2e, 'Ω')}).` : '<br>Dica: testa uma carga. Um divisor só é estável se a carga for muito maior que R2.');
+        }
+        $('[data-s]', el).innerHTML = `<svg viewBox="0 0 620 150" width="620" role="img" aria-label="Esquema do circuito" style="max-width:100%;height:auto;min-width:420px">${svg}</svg>`;
+        $('.result', el).innerHTML = out;
+      };
+      el.addEventListener('input', run); run();
+    }
+  };
+
+  T.stackup = {
+    tag: 'PCB', title: 'Camadas da PCB', desc: 'Explora o stackup de 2 e 4 camadas, camada a camada.',
+    mount(el) {
+      const L = {
+        c2: [['mask', 'Máscara de solda', 'Verniz (normalmente verde) que cobre o cobre e deixa só os pads expostos. Evita pontes de solda.', '#2f9a4a', 10], ['cu', 'Cobre superior (L1)', 'Componentes SMD e pistas de sinal. Espessura típica de 35 µm (1 oz).', 'var(--copper)', 8], ['core', 'Núcleo FR4', 'Fibra de vidro com resina epoxy que dá rigidez e isola as camadas. Numa placa de 2 camadas é todo o corpo (cerca de 1,5 mm).', '#c9b27c', 40], ['cu', 'Cobre inferior (L2)', 'Segunda camada de pistas e, tipicamente, um plano de massa generoso.', 'var(--copper)', 8], ['mask', 'Máscara de solda', 'Mesma máscara do lado de baixo.', '#2f9a4a', 10]],
+        c4: [['mask', 'Máscara de solda', 'Verniz que protege o cobre e delimita os pads.', '#2f9a4a', 10], ['cu', 'L1 — sinais e componentes', 'Camada de topo: componentes e pistas mais importantes (USB, cristal).', 'var(--copper)', 8], ['pre', 'Prepreg', 'Resina com fibra de vidro semicurada que cola e isola L1 de L2. É fina, o que aproxima o sinal do plano de referência.', '#b9a06a', 16], ['cu', 'L2 — plano de massa (GND)', 'Plano contínuo de massa: dá retorno de corrente curto e blinda os sinais de L1.', 'var(--copper)', 8], ['core', 'Núcleo FR4', 'A parte mais espessa do stackup, que dá rigidez à placa.', '#c9b27c', 34], ['cu', 'L3 — alimentação', 'Planos de 3,3 V e outras tensões, ou pistas adicionais.', 'var(--copper)', 8], ['pre', 'Prepreg', 'Isola L3 de L4.', '#b9a06a', 16], ['cu', 'L4 — sinais e massa', 'Camada de baixo: pistas menos críticas e mais massa.', 'var(--copper)', 8], ['mask', 'Máscara de solda', 'Mesma máscara do lado de baixo.', '#2f9a4a', 10]]
+      };
+      let n = 'c4', sel = 1;
+      el.innerHTML = `<h3>Visualizador de camadas</h3><div class="chips" data-n><button class="chip" data-n="c2">2 camadas</button><button class="chip" data-n="c4">4 camadas</button></div><div data-v class="sim-svg"></div><div class="result" aria-live="polite"></div>`;
+      const draw = () => {
+        const ls = L[n]; let y = 14;
+        let svg = '';
+        ls.forEach((l, i) => { const h = l[4]; svg += `<g data-i="${i}" style="cursor:pointer"><path d="M50 ${y + h} l30 -${Math.min(10, h)} h280 l-30 ${Math.min(10, h)} z" fill="${l[3]}" opacity=".55"/><rect x="20" y="${y}" width="340" height="${h}" fill="${l[3]}" stroke="${i === sel ? 'var(--gold)' : 'var(--line2)'}" stroke-width="${i === sel ? 3 : 1}" rx="2"/></g>`; y += h + 12; });
+        $('[data-v]', el).innerHTML = `<svg viewBox="0 0 380 ${y + 4}" width="380" role="img" aria-label="Camadas da PCB" style="max-width:100%;height:auto">${svg}</svg><div class="layer-list">${ls.map((l, i) => `<button type="button" class="layer-b ${i === sel ? 'on' : ''}" data-i="${i}"><span class="sw" style="background:${l[3]}"></span>${l[1]}</button>`).join('')}</div>`;
+        $('.result', el).innerHTML = `<b>${ls[sel][1]}</b><br>${ls[sel][2]}`;
+        el.querySelectorAll('button[data-n]').forEach(b => b.classList.toggle('on', b.dataset.n === n));
+      };
+      const pick = e => { const g = e.target.closest('[data-i]'); if (g) { sel = +g.dataset.i; draw(); } };
+      el.addEventListener('click', e => { const b = e.target.closest('button[data-n]'); if (b) { n = b.dataset.n; sel = 1; draw(); return; } pick(e); });
+      el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { const g = e.target.closest('[data-i]'); if (g) { e.preventDefault(); sel = +g.dataset.i; draw(); } } });
+      draw();
+    }
+  };
+
+  T.mappers = {
+    tag: 'Cartuchos', title: 'Comparador de mappers NES', desc: 'NROM, UxROM, CNROM e AxROM: o que o CPU vê em cada janela.',
+    mount(el) {
+      el.innerHTML = `<h3>Comparador de mappers (NES)</h3>
+      <div class="fields">
+        <label class="f">Mapper<select data-k="m"><option value="nrom">NROM (sem troca)</option><option value="uxrom" selected>UxROM (troca 16 KB)</option><option value="cnrom">CNROM (troca CHR)</option><option value="axrom">AxROM (troca 32 KB)</option></select></label>
+        <label class="f">PRG‑ROM (KB)<select data-k="s"><option>16</option><option>32</option><option>64</option><option selected>128</option><option>256</option></select></label>
+        <label class="f">Valor escrito no registo<input type="range" data-k="r" min="0" max="15" value="2"></label>
+      </div><div data-g></div><div class="result" aria-live="polite"></div>`;
+      const run = () => {
+        const m = $('[data-k=m]', el).value; let s = +$('[data-k=s]', el).value;
+        const maxs = { nrom: 32, uxrom: 256, cnrom: 32, axrom: 256 }[m]; if (s > maxs) s = maxs;
+        const r = +$('[data-k=r]', el).value, b16 = s / 16, b32 = Math.max(1, s / 32);
+        let lo, hi, note;
+        if (m === 'nrom') { lo = s === 16 ? 'banco 0' : 'banco 0'; hi = s === 16 ? 'banco 0 (espelho)' : 'banco 1'; note = 'Sem registo: o mapa é fixo. Com 16 KB a mesma ROM aparece nas duas janelas.'; }
+        else if (m === 'uxrom') { lo = 'banco ' + (r % b16); hi = 'banco ' + (b16 - 1) + ' (fixo)'; note = `O registo escolhe o banco de 16 KB em $8000. O último banco fica fixo em $C000 para guardar o código de arranque. Há ${b16} bancos.`; }
+        else if (m === 'cnrom') { lo = 'banco 0'; hi = s === 16 ? 'banco 0 (espelho)' : 'banco 1'; note = `A PRG é fixa. O registo escolhe qual dos bancos de 8 KB de CHR (gráficos) o chip de vídeo vê: CHR banco ${r % 4} (exemplo com 32 KB de CHR).`; }
+        else { lo = hi = 'bloco ' + (r % 8 % b32) + ' (32 KB)'; note = `O registo escolhe um bloco de 32 KB que ocupa $8000–$FFFF inteiro. Há ${b32} blocos. O bit 4 escolhe qual das duas nametables o chip de vídeo usa.`; }
+        const lab = (t, v, c) => `<div class="bank ${c}" style="min-height:52px;padding:8px"><b>${t}</b><br>${v}</div>`;
+        $('[data-g]', el).innerHTML = `<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0">${lab('$8000–$BFFF', lo, 'sel')}${lab('$C000–$FFFF', hi, m === 'uxrom' ? 'sel' : '')}</div>`;
+        $('.result', el).innerHTML = (+$('[data-k=s]', el).value > maxs ? `<span style="color:var(--warn)">Este mapper só suporta até ${maxs} KB; usei ${maxs} KB.</span><br>` : '') + note;
+      };
+      el.addEventListener('input', run); run();
+    }
+  };
+
   window.TOOLS = T;
   window.mountTools = function (root) {
     root.querySelectorAll('[data-tool]').forEach(el => {

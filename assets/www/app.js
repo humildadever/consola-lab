@@ -101,7 +101,7 @@
     const nd = MODS.filter(m => done[m.id]).length, pc = Math.round(nd / MODS.length * 100);
     side.innerHTML = `<div class="drawer-head"><b>Módulos</b><button class="drawer-close" type="button" aria-label="Fechar menu"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>` +
       `<div class="side-progress">${nd} de ${MODS.length} módulos concluídos · ${pc}%<span class="bar"><span style="width:${pc}%"></span></span><button class="btn side-save" type="button" data-save>Guardar / carregar progresso</button></div>` +
-      `<nav class="side-topnav" aria-label="Secções"><a href="#/">Curso</a><a href="#/ferramentas">Ferramentas</a><a href="#/componentes">Componentes</a><a href="#/projeto">Projeto final</a></nav>` +
+      `<nav class="side-topnav" aria-label="Secções"><a href="#/">Curso</a><a href="#/ferramentas">Ferramentas</a><a href="#/componentes">Componentes</a><a href="#/glossario">Glossário</a><a href="#/projeto">Projeto final</a></nav>` +
       C.levels.map(l => {
         const ms = MODS.filter(m => m.level === l.id);
         const d = ms.filter(m => done[m.id]).length;
@@ -112,6 +112,7 @@
         <a class="side-link ${active === 'projeto' ? 'active' : ''}" href="#/projeto"><span class="pad" style="border-color:var(--copper)"></span><span>Projeto final: PIXEL‑1</span></a>
         <a class="side-link ${active === 'ferramentas' ? 'active' : ''}" href="#/ferramentas"><span class="pad"></span><span>Ferramentas e simuladores</span></a>
         <a class="side-link ${active === 'componentes' ? 'active' : ''}" href="#/componentes"><span class="pad"></span><span>Biblioteca de componentes</span></a>
+        <a class="side-link ${active === 'glossario' ? 'active' : ''}" href="#/glossario"><span class="pad"></span><span>Glossário</span></a>
       </div>`;
   }
   side.addEventListener('click', e => { if (e.target.closest('a') || e.target.closest('.drawer-close')) closeMenu(); });
@@ -234,7 +235,7 @@
 
   function pageComponents() {
     const cats = ['Todos', ...new Set(window.COMPONENTS.map(c => c.cat))];
-    let cat = 'Todos', q = '';
+    let cat = 'Todos', q = window.__q || ''; window.__q = '';
     main.innerHTML = `<div class="eyebrow">Referência</div><h1 style="margin-top:8px;font-size:var(--text-xl)">Biblioteca de componentes</h1>
     <p class="lead" style="margin-top:10px">Os componentes que vais encontrar numa consola: para que servem, encapsulamento, valores típicos e onde os usar.</p>
     <div class="search"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="search" placeholder="Procurar: MOSFET, flash, ecrã, USB…" aria-label="Procurar componentes" data-s></div>
@@ -246,10 +247,110 @@
       $('[data-g]', main).innerHTML = list.length ? list.map(c => `<article class="comp"><header><span class="ico">${window.compIcon(c.ico)}</span><div><div class="cat">${c.cat}</div><b>${c.n}</b></div></header><p>${c.d}</p><dl><dt>Encaps.</dt><dd>${c.pkg}</dd><dt>Valores</dt><dd>${c.v}</dd><dt>Na consola</dt><dd>${c.use}</dd></dl></article>`).join('') : `<div class="empty">Nenhum componente encontrado para "${q.replace(/</g, '&lt;')}". Experimenta outra palavra.</div>`;
       main.querySelectorAll('[data-cat]').forEach(b => b.classList.toggle('on', b.dataset.cat === cat));
     };
+    $('[data-s]', main).value = q;
     $('[data-s]', main).addEventListener('input', e => { q = e.target.value.trim(); draw(); });
     $('[data-c]', main).addEventListener('click', e => { const b = e.target.closest('[data-cat]'); if (b) { cat = b.dataset.cat; draw(); } });
     draw();
   }
+
+  const norm = x => String(x).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[\u2010-\u2015]/g, '-');
+  function pageGlossary() {
+    let q = window.__q || ''; window.__q = '';
+    const G = window.GLOSSARY, byId = Object.fromEntries(MODS.map(m => [m.id, m]));
+    main.innerHTML = `<div class="eyebrow">Referência</div><h1 style="margin-top:8px;font-size:var(--text-xl)">Glossário</h1>
+    <p class="lead" style="margin-top:10px">${G.length} termos de eletrónica, PCB e consolas, com ligação ao módulo onde são explicados.</p>
+    <div class="search"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="search" placeholder="Procurar: SPI, via, framebuffer…" aria-label="Procurar no glossário" data-s></div>
+    <div class="gloss" data-g></div>${footer}`;
+    const draw = () => {
+      const nq = norm(q);
+      const list = G.filter(g => !nq || norm(g.t + ' ' + g.d).includes(nq));
+      let last = '';
+      $('[data-g]', main).innerHTML = list.length ? list.map(g => {
+        const L = norm(g.t)[0].toUpperCase(); const head = L !== last ? `<div class="gloss-l">${L}</div>` : ''; last = L;
+        const m = byId[g.m];
+        return `${head}<article class="gloss-i"><b>${g.t}</b><p>${g.d}</p>${m ? `<a href="#/m/${m.id}" class="mono">→ ${m.title}</a>` : ''}</article>`;
+      }).join('') : '<p class="lead">Nada encontrado. Experimenta outra palavra.</p>';
+    };
+    $('[data-s]', main).value = q;
+    $('[data-s]', main).addEventListener('input', e => { q = e.target.value.trim(); draw(); });
+    draw();
+  }
+
+  /* ---------- Pesquisa global ---------- */
+  let sIndex = null;
+  const plain = h => h.replace(/<pre[\s\S]*?<\/pre>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/\s+/g, ' ').trim();
+  function buildIndex() {
+    const ix = [];
+    MODS.forEach((m, i) => ix.push({ k: 'Módulo', t: m.title, s: m.summary || '', body: plain((m.body || '') + ' ' + (m.objectives || []).join(' ')), href: '/m/' + m.id }));
+    Object.entries(window.TOOLS).forEach(([id, t]) => ix.push({ k: 'Ferramenta', t: t.title, s: t.desc, body: t.tag, href: '/ferramentas/' + id }));
+    window.COMPONENTS.forEach(c => ix.push({ k: 'Componente', t: c.n, s: c.d, body: [c.use, c.v, c.pkg, c.cat].join(' '), q: c.n, href: '/componentes' }));
+    window.GLOSSARY.forEach(g => ix.push({ k: 'Glossário', t: g.t, s: g.d, body: '', q: g.t, href: '/glossario' }));
+    ix.forEach(e => { e.nt = norm(e.t); e.ns = norm(e.s); e.nb = norm(e.body); });
+    return ix;
+  }
+  function searchAll(q) {
+    const toks = norm(q).split(/\s+/).filter(Boolean); if (!toks.length) return [];
+    if (!sIndex) sIndex = buildIndex();
+    const out = [];
+    sIndex.forEach(e => {
+      let sc = 0;
+      for (const t of toks) {
+        let p = 0;
+        if (e.nt.includes(t)) p += e.nt.startsWith(t) ? 14 : 10;
+        if (e.ns.includes(t)) p += 4;
+        if (e.nb.includes(t)) p += 1;
+        if (!p) return;
+        sc += p;
+      }
+      if (e.k === 'Glossário' || e.k === 'Componente') sc += 1;
+      out.push({ e, sc });
+    });
+    return out.sort((a, b) => b.sc - a.sc).slice(0, 30);
+  }
+  function snippet(e, toks) {
+    const src = e.s + (e.body ? ' … ' + e.body : '');
+    const n = norm(src); let at = -1;
+    for (const t of toks) { at = n.indexOf(t); if (at >= 0) break; }
+    if (at < 0 || at < 120) return src.slice(0, 140);
+    return '…' + src.slice(Math.max(0, at - 50), at + 90);
+  }
+  const esc = x => String(x).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  function openSearch() {
+    if ($('#searchDlg')) return;
+    closeMenu();
+    const d = document.createElement('div'); d.id = 'searchDlg'; d.className = 'dlg-back top';
+    d.innerHTML = `<div class="dlg sdlg" role="dialog" aria-modal="true" aria-label="Pesquisa">
+      <div class="search" style="margin:0"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="sq" type="search" placeholder="Pesquisar módulos, componentes, termos…" autocomplete="off" aria-label="Pesquisar"></div>
+      <div class="sres" id="sres" role="listbox"><p class="dlg-p">Escreve para pesquisar nos 23 módulos, ferramentas, componentes e glossário. Atalho: Ctrl+K ou /.</p></div>
+      <div class="dlg-row" style="justify-content:flex-end;margin:8px 0 0"><button class="btn" type="button" data-x>Fechar</button></div></div>`;
+    document.body.appendChild(d);
+    document.body.classList.add('lock');
+    let res = [], cur = 0;
+    const close = () => { d.remove(); document.body.classList.remove('lock'); document.removeEventListener('keydown', kd, true); };
+    const go2 = r => { close(); window.__q = r.e.q || ''; go(r.e.href); };
+    const paint = () => {
+      const q = $('#sq').value.trim(); const toks = norm(q).split(/\s+/).filter(Boolean);
+      res = searchAll(q); cur = 0;
+      $('#sres').innerHTML = !q ? '<p class="dlg-p">Escreve para pesquisar.</p>' : !res.length ? '<p class="dlg-p">Sem resultados. Experimenta outra palavra.</p>' :
+        res.map((r, i) => `<button type="button" class="sr ${i === 0 ? 'cur' : ''}" role="option" data-i="${i}"><span class="sk">${r.e.k}</span><b>${esc(r.e.t)}</b><small>${esc(snippet(r.e, toks))}</small></button>`).join('');
+    };
+    const mark = () => { d.querySelectorAll('.sr').forEach((b, i) => b.classList.toggle('cur', i === cur)); const c = d.querySelector('.sr.cur'); if (c && c.scrollIntoView) c.scrollIntoView({ block: 'nearest' }); };
+    const kd = e => {
+      if (e.key === 'Escape') { e.stopPropagation(); close(); }
+      else if (e.key === 'ArrowDown') { e.preventDefault(); if (cur < res.length - 1) { cur++; mark(); } }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); if (cur > 0) { cur--; mark(); } }
+      else if (e.key === 'Enter' && res[cur] && document.activeElement && document.activeElement.id === 'sq') { e.preventDefault(); go2(res[cur]); }
+    };
+    document.addEventListener('keydown', kd, true);
+    $('#sq').addEventListener('input', paint);
+    d.addEventListener('click', e => { const b = e.target.closest('.sr'); if (b) return go2(res[+b.dataset.i]); if (e.target === d || e.target.closest('[data-x]')) close(); });
+    $('#sq').focus();
+  }
+  $('#searchBtn').addEventListener('click', openSearch);
+  document.addEventListener('keydown', e => {
+    const tag = (document.activeElement && document.activeElement.tagName) || '';
+    if ((e.key === 'k' && (e.ctrlKey || e.metaKey)) || (e.key === '/' && !/INPUT|TEXTAREA|SELECT/.test(tag))) { e.preventDefault(); openSearch(); }
+  });
 
   function pageProject() {
     const bom = [
@@ -435,6 +536,7 @@
     else if (parts[0] === 'ferramentas' && parts[1]) { pageTool(parts[1]); active = 'ferramentas'; navKey = 'ferramentas'; }
     else if (parts[0] === 'ferramentas') { pageTools(); active = 'ferramentas'; navKey = 'ferramentas'; }
     else if (parts[0] === 'componentes') { pageComponents(); active = 'componentes'; navKey = 'componentes'; }
+    else if (parts[0] === 'glossario') { pageGlossary(); active = 'glossario'; navKey = 'glossario'; }
     else if (parts[0] === 'projeto') { pageProject(); active = 'projeto'; navKey = 'projeto'; }
     else pageHome();
     document.querySelectorAll('[data-nav]').forEach(a => a.classList.toggle('active', a.dataset.nav === navKey));
